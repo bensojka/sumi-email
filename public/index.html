@@ -1,0 +1,3936 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sumi - Cloudflare Email Builder</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    * { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', sans-serif; }
+    .block-content a, .block-content a:visited { color: #ff6633 !important; }
+    .rte-btn-active { background: #F6821F !important; color: #fff !important; border-radius: 4px; }
+    .rte-btn-active i { color: #fff !important; }
+    .block-content ul { list-style-type: disc; padding-left: 24px; margin: 8px 0; }
+    .block-content ol { list-style-type: decimal; padding-left: 24px; margin: 8px 0; }
+    .block-content li { display: list-item; margin: 4px 0; }
+    
+    /* Editor Styles */
+    .editor-canvas {
+      background: #F8F8F8;
+      min-height: 100vh;
+      padding: 40px 20px;
+    }
+    
+    .email-layout {
+      background: var(--canvas-color, #FFFFFF);
+      max-width: var(--max-width, 600px);
+      margin: 0 auto;
+      border-radius: 8px;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+    
+    /* Block Wrapper in Editor */
+    .block-wrapper {
+      position: relative;
+      transition: all 0.2s;
+    }
+    
+    .block-wrapper:hover {
+      outline: 2px solid #F6821F;
+      outline-offset: -2px;
+    }
+    
+    .block-wrapper.selected {
+      outline: 2px solid #F6821F;
+      outline-offset: -2px;
+    }
+    
+    .block-wrapper.dragging {
+      opacity: 0.5;
+    }
+    
+    /* Block Controls */
+    .block-controls {
+      position: absolute;
+      top: -28px;
+      right: 0;
+      display: none;
+      background: white;
+      border-radius: 6px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      padding: 4px;
+      gap: 4px;
+      z-index: 100;
+    }
+    
+    .block-wrapper:hover .block-controls,
+    .block-wrapper.selected .block-controls {
+      display: flex;
+    }
+    
+    .block-control-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 12px;
+      background: transparent;
+      border: none;
+      color: #6b7280;
+      transition: all 0.15s;
+    }
+    
+    .block-control-btn:hover {
+      background: #f3f4f6;
+      color: #1f2937;
+    }
+    
+    .block-control-btn.delete:hover {
+      background: #fee2e2;
+      color: #dc2626;
+    }
+    
+    /* Sidebar Panel */
+    .sidebar-panel {
+      background: white;
+      border-right: 1px solid #e5e7eb;
+      overflow: hidden;
+      min-height: 0;
+    }
+    
+    .sidebar-tab-content {
+      min-height: 0;
+    }
+    
+    /* Sidebar Tabs */
+    .sidebar-tab {
+      flex: 1;
+      padding: 12px 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #9ca3af;
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    .sidebar-tab:hover {
+      color: #6b7280;
+      background: #f9fafb;
+    }
+    
+    .sidebar-tab.active {
+      color: #F6821F;
+      border-bottom-color: #F6821F;
+    }
+    
+    /* Content List Items */
+    .content-list-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s;
+      border: 1px solid #e5e7eb;
+      background: white;
+      font-size: 13px;
+    }
+    
+    .content-list-item:hover {
+      background: #FFF7ED;
+      border-color: #F6821F;
+    }
+    
+    .content-list-item.active {
+      background: #FFF7ED;
+      border-color: #F6821F;
+      box-shadow: 0 0 0 1px #F6821F;
+    }
+    
+    .content-list-item .content-item-icon {
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+      background: #f3f4f6;
+      color: #6b7280;
+      flex-shrink: 0;
+      font-size: 12px;
+    }
+    
+    .content-list-item.active .content-item-icon {
+      background: #FDBA74;
+      color: #9A3412;
+    }
+    
+    .content-list-item .content-item-label {
+      flex: 1;
+      font-weight: 500;
+      color: #374151;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    
+    .content-list-item .content-item-index {
+      font-size: 11px;
+      color: #9ca3af;
+      font-weight: 500;
+    }
+    
+    /* Inspector Panel */
+    .inspector-panel {
+      background: white;
+      border-left: 1px solid #e5e7eb;
+      width: 320px;
+      overflow: hidden;
+      min-height: 0;
+    }
+    
+    /* Block Type Buttons */
+    .block-type-btn {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s;
+      border: 1px solid #e5e7eb;
+      background: white;
+    }
+    
+    .block-type-btn:hover {
+      background: #FFF7ED;
+      border-color: #F6821F;
+    }
+    
+    /* Form Controls */
+    .form-group {
+      margin-bottom: 16px;
+    }
+    
+    .form-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #374151;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    
+    .form-input,
+    .form-select,
+    .form-textarea {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      font-size: 14px;
+      transition: all 0.15s;
+    }
+    
+    .form-input:focus,
+    .form-select:focus,
+    .form-textarea:focus {
+      outline: none;
+      border-color: #F6821F;
+      box-shadow: 0 0 0 3px rgba(246, 130, 31, 0.15);
+    }
+    
+    .form-textarea {
+      min-height: 100px;
+      resize: vertical;
+    }
+    
+    /* Color Input */
+    .color-input-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .color-input {
+      width: 40px;
+      height: 32px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    
+    /* Tabs */
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    
+    .tab {
+      padding: 12px 16px;
+      font-size: 14px;
+      font-weight: 500;
+      color: #6b7280;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all 0.15s;
+    }
+    
+    .tab:hover {
+      color: #374151;
+    }
+    
+    .tab.active {
+      color: #F6821F;
+      border-bottom-color: #F6821F;
+    }
+    
+    /* Preview Mode */
+    .preview-mode .block-wrapper {
+      outline: none !important;
+    }
+    
+    .preview-mode .block-controls {
+      display: none !important;
+    }
+    
+    /* JSON/HTML Output */
+    .code-output {
+      font-family: 'Monaco', 'Menlo', 'Consolas', monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      background: #1B1B1B;
+      color: #e5e7eb;
+      padding: 16px;
+      border-radius: 8px;
+      overflow: auto;
+      max-height: 400px;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+    
+    /* Add Block Bar */
+    .add-block-bar {
+      height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.2s;
+      position: relative;
+      z-index: 10;
+      overflow: visible;
+    }
+    
+    .add-block-bar:hover,
+    .add-block-bar.visible {
+      opacity: 1;
+    }
+    
+    .add-block-line {
+      flex: 1;
+      height: 2px;
+      background: linear-gradient(to right, transparent, #F6821F, transparent);
+    }
+    
+    .add-block-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: #F6821F;
+      color: white;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 12px;
+      transition: all 0.15s;
+    }
+    
+    .add-block-btn:hover {
+      transform: scale(1.1);
+      background: #E5750E;
+    }
+    
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.2s;
+    }
+    
+    .modal-overlay.open {
+      opacity: 1;
+      visibility: visible;
+    }
+    
+    .modal-content {
+      background: white;
+      border-radius: 12px;
+      max-width: 900px;
+      width: 90%;
+      max-height: 80vh;
+      overflow: hidden;
+      transform: scale(0.95);
+      transition: transform 0.2s;
+    }
+    
+    .modal-overlay.open .modal-content {
+      transform: scale(1);
+    }
+    
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: #9ca3af;
+    }
+    
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    
+    ::-webkit-scrollbar-track {
+      background: #f1f1f1;
+    }
+    
+    ::-webkit-scrollbar-thumb {
+      background: #c1c1c1;
+      border-radius: 3px;
+    }
+    
+    ::-webkit-scrollbar-thumb:hover {
+      background: #a8a8a8;
+    }
+
+    /* Rich Text Toolbar */
+    .rte-toolbar { border: 1px solid #e5e7eb; border-radius: 8px; padding: 4px; margin-bottom: 12px; background: #f9fafb; }
+    .rte-toolbar-row { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 2px 0; }
+    .rte-toolbar-row + .rte-toolbar-row { border-top: 1px solid #e5e7eb; margin-top: 2px; padding-top: 4px; }
+    .rte-btn { width: 28px; height: 28px; border: none; background: transparent; border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #374151; transition: all 0.15s; }
+    .rte-btn:hover { background: #e5e7eb; }
+    .rte-btn.active { background: #F6821F; color: white; }
+    .rte-btn[disabled] { opacity: 0.3; cursor: default; }
+    .rte-sep { width: 1px; height: 20px; background: #d1d5db; margin: 0 3px; }
+    .rte-select { padding: 3px 4px; border: 1px solid #d1d5db; border-radius: 4px; font-size: 11px; background: white; cursor: pointer; height: 28px; }
+    .rte-input { width: 48px; padding: 3px 4px; border: 1px solid #d1d5db; border-radius: 4px; font-size: 11px; height: 28px; text-align: center; }
+    .rte-color { width: 28px; height: 28px; border: 1px solid #d1d5db; border-radius: 4px; cursor: pointer; padding: 2px; }
+    .rte-table-wrap { position: relative; display: inline-block; }
+    .rte-table-grid { display: none; position: absolute; top: 100%; left: 0; background: white; border: 1px solid #d1d5db; border-radius: 6px; padding: 8px; z-index: 200; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .rte-table-grid.open { display: block; }
+    .rte-table-grid-inner { display: grid; grid-template-columns: repeat(10, 18px); gap: 1px; }
+    .rte-table-cell { width: 18px; height: 18px; border: 1px solid #d1d5db; background: white; cursor: pointer; border-radius: 2px; }
+    .rte-table-cell.highlight { background: #FEF3C7; border-color: #F6821F; }
+    .rte-table-label { text-align: center; font-size: 11px; color: #6b7280; margin-top: 4px; }
+  </style>
+</head>
+<body class="bg-gray-50" style="margin:0;padding:0;height:100vh;overflow:hidden;">
+  <div id="app" style="height:100vh;display:flex;flex-direction:column;overflow:hidden;">
+    <!-- Header -->
+    <header class="px-4 py-3 flex items-center justify-between flex-shrink-0" style="background: #0F006B;">
+      <div class="flex items-center gap-3">
+        <svg width="32" height="32" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><path fill="#FFF" d="m115.679 69.288-15.591-8.94-2.689-1.163-63.781.436v32.381h82.061z"/><path fill="#F38020" d="M87.295 89.022c.763-2.617.472-5.015-.8-6.796-1.163-1.635-3.125-2.58-5.488-2.689l-44.737-.581c-.291 0-.545-.145-.691-.363s-.182-.509-.109-.8c.145-.436.581-.763 1.054-.8l45.137-.581c5.342-.254 11.157-4.579 13.192-9.885l2.58-6.723c.109-.291.145-.581.073-.872-2.906-13.158-14.644-22.97-28.672-22.97-12.938 0-23.913 8.359-27.838 19.952a13.35 13.35 0 0 0-9.267-2.58c-6.215.618-11.193 5.597-11.811 11.811-.145 1.599-.036 3.162.327 4.615C10.104 70.051 2 78.337 2 88.549c0 .909.073 1.817.182 2.726a.895.895 0 0 0 .872.763h82.57c.472 0 .909-.327 1.054-.8l.617-2.216z"/><path fill="#FAAE40" d="M101.542 60.275c-.4 0-.836 0-1.236.036-.291 0-.545.218-.654.509l-1.744 6.069c-.763 2.617-.472 5.015.8 6.796 1.163 1.635 3.125 2.58 5.488 2.689l9.522.581c.291 0 .545.145.691.363.145.218.182.545.109.8-.145.436-.581.763-1.054.8l-9.924.582c-5.379.254-11.157 4.579-13.192 9.885l-.727 1.853c-.145.363.109.727.509.727h34.089c.4 0 .763-.254.872-.654.581-2.108.909-4.325.909-6.614 0-13.447-10.975-24.422-24.458-24.422"/></svg>
+        <div>
+          <h1 class="text-lg font-semibold text-white">Sumi</h1>
+          <p class="text-xs" style="color: #9CA3AF;">Cloudflare Email Builder</p>
+        </div>
+      </div>
+      
+      <div class="flex items-center gap-2">
+        <button id="importBtn" class="px-3 py-2 text-sm font-medium text-gray-300 hover:text-white hover:bg-white/10 rounded-lg transition-colors">
+          <i class="fa-solid fa-file-import mr-2"></i>Import
+        </button>
+        <button id="exportBtn" class="px-3 py-2 text-sm font-medium text-gray-300 hover:text-white hover:bg-white/10 rounded-lg transition-colors">
+          <i class="fa-solid fa-file-export mr-2"></i>Export
+        </button>
+        <div class="h-6 w-px mx-1" style="background: rgba(255,255,255,0.2);"></div>
+        <button id="previewBtn" class="px-3 py-2 text-sm font-medium text-gray-300 hover:text-white hover:bg-white/10 rounded-lg transition-colors">
+          <i class="fa-regular fa-eye mr-2"></i>Preview
+        </button>
+        <button id="codeBtn" class="px-3 py-2 text-sm font-medium text-gray-300 hover:text-white hover:bg-white/10 rounded-lg transition-colors">
+          <i class="fa-solid fa-code mr-2"></i>HTML/JSON
+        </button>
+        <button id="sendEmailBtn" class="px-3 py-2 text-sm font-medium text-gray-300 hover:text-white hover:bg-white/10 rounded-lg transition-colors">
+          <i class="fa-solid fa-paper-plane mr-2"></i>Send
+        </button>
+        <button id="qaBtn" class="px-3 py-2 text-sm font-medium text-gray-300 hover:text-white hover:bg-white/10 rounded-lg transition-colors">
+          <i class="fa-solid fa-clipboard-check mr-2"></i>QA
+        </button>
+        <div class="h-6 w-px mx-1" style="background: rgba(255,255,255,0.2);"></div>
+        <button id="settingsBtn" class="px-3 py-2 text-sm font-medium text-gray-300 hover:text-white hover:bg-white/10 rounded-lg transition-colors">
+          <i class="fa-solid fa-gear mr-2"></i>Settings
+        </button>
+        <button id="newTemplateBtn" class="px-4 py-2 text-sm font-medium text-white rounded-lg transition-colors" style="background: #F6821F;" onmouseover="this.style.background='#E5750E'" onmouseout="this.style.background='#F6821F'">
+          <i class="fa-solid fa-plus mr-2"></i>New
+        </button>
+      </div>
+    </header>
+
+    <div style="flex:1;display:flex;overflow:hidden;min-height:0;position:relative;">
+      <!-- Section 1: Left Sidebar - Content / Blocks Tabs -->
+      <aside class="sidebar-panel" style="width:288px;flex-shrink:0;overflow-y:auto;height:100%;">
+        <div style="position:sticky;top:0;z-index:10;display:flex;border-bottom:1px solid #e5e7eb;background:white;">
+          <button class="sidebar-tab active" data-sidebar-tab="content">
+            <i class="fa-solid fa-layer-group mr-1.5"></i>Content
+          </button>
+          <button class="sidebar-tab" data-sidebar-tab="blocks">
+            <i class="fa-solid fa-puzzle-piece mr-1.5"></i>Blocks
+          </button>
+        </div>
+        <div class="p-4 space-y-2 sidebar-tab-content" id="contentList" data-sidebar-panel="content">
+          <!-- Active blocks list rendered here -->
+        </div>
+        <div class="p-4 space-y-2 sidebar-tab-content hidden" id="blockTypesList" data-sidebar-panel="blocks">
+          <!-- Block types rendered here -->
+        </div>
+      </aside>
+
+      <!-- Section 2: Main Editor Canvas -->
+      <main class="editor-canvas" id="editorCanvas" style="flex:1 1 0%;overflow-y:auto;height:100%;">
+        <div id="emailLayout" class="email-layout">
+          <!-- Blocks rendered here -->
+        </div>
+        <div class="h-20"></div>
+      </main>
+
+      <!-- Section 3: Right Sidebar - Inspector -->
+      <aside class="inspector-panel" id="inspectorPanel" style="flex-shrink:0;overflow-y:auto;height:100%;">
+        <div class="p-4" style="position:sticky;top:0;z-index:10;border-bottom:1px solid #e5e7eb;background:white;">
+          <h2 class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Inspector</h2>
+        </div>
+        <div class="p-4" id="inspectorContent">
+          <div class="empty-state">
+            <i class="fa-regular fa-hand-pointer text-3xl mb-2"></i>
+            <p class="text-sm">Select a block to edit properties</p>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Export Modal -->
+  <div id="exportModal" class="modal-overlay">
+    <div class="modal-content flex flex-col">
+      <div class="p-4 border-b border-gray-200 flex items-center justify-between">
+        <h3 class="text-lg font-semibold text-gray-900">Export</h3>
+        <button class="close-modal p-2 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <div class="p-4">
+        <div class="tabs mb-4">
+          <div class="tab active" data-tab="html">HTML</div>
+          <div class="tab" data-tab="json">JSON</div>
+        </div>
+        <div id="htmlOutput" class="code-output"></div>
+        <div id="jsonOutput" class="code-output hidden"></div>
+      </div>
+      <div class="p-4 border-t border-gray-200 flex justify-end gap-3">
+        <button id="copyOutputBtn" class="px-4 py-2 text-white font-medium rounded-lg transition-colors" style="background:#F6821F;" onmouseover="this.style.background='#E5750E'" onmouseout="this.style.background='#F6821F'">
+          <i class="fa-regular fa-copy mr-2"></i>Copy
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Send Email Modal -->
+  <div id="sendEmailModal" class="modal-overlay">
+    <div class="modal-content flex flex-col" style="max-width: 600px;">
+      <div class="p-4 border-b border-gray-200 flex items-center justify-between">
+        <h3 class="text-lg font-semibold text-gray-900"><i class="fa-solid fa-paper-plane mr-2 text-orange-500"></i>Send Email</h3>
+        <button class="close-modal p-2 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <div class="p-4 flex-1 overflow-y-auto">
+        <div id="sendEmailStatus" class="hidden mb-4 p-3 rounded-lg text-sm"></div>
+        <div class="form-group">
+          <label class="form-label">From</label>
+          <input type="text" id="sendFrom" class="form-input" placeholder='Sender Name <sender@yourdomain.com>'>
+          <p class="text-xs text-gray-400 mt-1">Must be a verified sending domain in SparkPost</p>
+        </div>
+        <div class="form-group">
+          <label class="form-label">To (recipients)</label>
+          <textarea id="sendTo" class="form-input" rows="3" placeholder="email@example.com, another@example.com" style="resize: vertical;"></textarea>
+          <p class="text-xs text-gray-400 mt-1">Comma-separated email addresses</p>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Subject</label>
+          <input type="text" id="sendSubject" class="form-input" placeholder="Your email subject line">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Content</label>
+          <div class="p-3 bg-gray-50 border border-gray-200 rounded-lg text-sm text-gray-600">
+            <i class="fa-solid fa-check-circle text-green-500 mr-1"></i>
+            HTML will be generated from your current email design
+          </div>
+        </div>
+      </div>
+      <div class="p-4 border-t border-gray-200 flex justify-end gap-3">
+        <button class="close-modal px-4 py-2 text-gray-700 font-medium hover:bg-gray-100 rounded-lg transition-colors">Cancel</button>
+        <button id="sendEmailSubmitBtn" class="px-4 py-2 text-white font-medium rounded-lg transition-colors" style="background:#F6821F;" onmouseover="this.style.background='#E5750E'" onmouseout="this.style.background='#F6821F'">
+          <i class="fa-solid fa-paper-plane mr-2"></i>Send Email
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal-overlay">
+    <div class="modal-content flex flex-col" style="max-width: 600px;">
+      <div class="p-4 border-b border-gray-200 flex items-center justify-between">
+        <h3 class="text-lg font-semibold text-gray-900"><i class="fa-solid fa-gear mr-2 text-orange-500"></i>Settings</h3>
+        <button class="close-modal p-2 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <div class="p-4 flex-1 overflow-y-auto">
+        <!-- SparkPost Section -->
+        <div class="mb-6">
+          <h4 class="text-sm font-semibold text-gray-900 mb-3 flex items-center gap-2">
+            <i class="fa-solid fa-bolt text-amber-500"></i>SparkPost Integration
+          </h4>
+          <div id="sparkpostStatus" class="p-3 rounded-lg text-sm mb-4 bg-gray-50 border border-gray-200">
+            <i class="fa-solid fa-spinner fa-spin mr-1"></i> Checking configuration...
+          </div>
+          <div class="p-4 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-800">
+            <p class="font-semibold mb-2"><i class="fa-solid fa-shield-halved mr-1"></i> Secure API Key Storage</p>
+            <p class="mb-2">Your SparkPost API key is stored as an <strong>encrypted Cloudflare secret</strong> — it is never exposed to the browser or stored in code.</p>
+            <p class="mb-2">To configure or update your API key, run:</p>
+            <code class="block bg-blue-100 p-2 rounded mt-1 font-mono text-xs">npx wrangler pages secret put SPARKPOST_API_KEY --project-name=email-editor</code>
+            <p class="mt-2">Optional — set a default from address:</p>
+            <code class="block bg-blue-100 p-2 rounded mt-1 font-mono text-xs">npx wrangler pages secret put DEFAULT_FROM_ADDRESS --project-name=email-editor</code>
+          </div>
+        </div>
+
+        <!-- Email Defaults Section -->
+        <div class="mb-6">
+          <h4 class="text-sm font-semibold text-gray-900 mb-3 flex items-center gap-2">
+            <i class="fa-solid fa-envelope text-orange-500"></i>Email Defaults
+          </h4>
+          <div class="form-group">
+            <label class="form-label">Default From Address</label>
+            <input type="text" id="settingsDefaultFrom" class="form-input" placeholder='Name <email@yourdomain.com>'>
+            <p class="text-xs text-gray-400 mt-1">Saved locally. Overridden by server-side DEFAULT_FROM_ADDRESS secret if set.</p>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Default Subject Prefix</label>
+            <input type="text" id="settingsSubjectPrefix" class="form-input" placeholder="e.g. [Newsletter]">
+          </div>
+        </div>
+
+        <!-- Layout Defaults Section -->
+        <div class="mb-6">
+          <h4 class="text-sm font-semibold text-gray-900 mb-3 flex items-center gap-2">
+            <i class="fa-solid fa-palette text-purple-500"></i>Layout Defaults
+          </h4>
+          <div class="form-group">
+            <label class="form-label">Canvas Color</label>
+            <div class="color-input-wrapper">
+              <input type="color" class="color-input" id="settingsCanvasColor" value="#FFFFFF">
+              <input type="text" class="form-input" id="settingsCanvasColorText" value="#FFFFFF">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Backdrop Color</label>
+            <div class="color-input-wrapper">
+              <input type="color" class="color-input" id="settingsBackdropColor" value="#F8F8F8">
+              <input type="text" class="form-input" id="settingsBackdropColorText" value="#F8F8F8">
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="p-4 border-t border-gray-200 flex justify-end gap-3">
+        <button class="close-modal px-4 py-2 text-gray-700 font-medium hover:bg-gray-100 rounded-lg transition-colors">Cancel</button>
+        <button id="saveSettingsBtn" class="px-4 py-2 text-white font-medium rounded-lg transition-colors" style="background:#F6821F;" onmouseover="this.style.background='#E5750E'" onmouseout="this.style.background='#F6821F'">
+          <i class="fa-solid fa-check mr-2"></i>Save Settings
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import Modal -->
+  <div id="importModal" class="modal-overlay">
+    <div class="modal-content flex flex-col">
+      <div class="p-4 border-b border-gray-200 flex items-center justify-between">
+        <h3 class="text-lg font-semibold text-gray-900">Import HTML</h3>
+        <button class="close-modal p-2 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <div class="p-4 flex-1 flex flex-col">
+        <p class="text-sm text-gray-600 mb-4">Paste your HTML email template below. The editor will parse it into blocks.</p>
+        <textarea id="importHtmlTextarea" class="flex-1 w-full p-4 border border-gray-300 rounded-lg font-mono text-sm resize-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400 outline-none" placeholder="<!DOCTYPE html>..."></textarea>
+      </div>
+      <div class="p-4 border-t border-gray-200 flex justify-end gap-3">
+        <button class="close-modal px-4 py-2 text-gray-700 font-medium hover:bg-gray-100 rounded-lg transition-colors">Cancel</button>
+        <button id="parseHtmlBtn" class="px-4 py-2 text-white font-medium rounded-lg transition-colors" style="background:#F6821F;" onmouseover="this.style.background='#E5750E'" onmouseout="this.style.background='#F6821F'">Parse & Import</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- QA Scorecard Modal -->
+  <div id="qaModal" class="modal-overlay">
+    <div class="modal-content flex flex-col" style="max-width: 720px; max-height: 85vh;">
+      <div class="p-4 border-b border-gray-200 flex items-center justify-between">
+        <h3 class="text-lg font-semibold text-gray-900"><i class="fa-solid fa-clipboard-check mr-2 text-orange-500"></i>QA Scorecard</h3>
+        <button class="close-modal p-2 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <div class="flex-1 overflow-auto p-4">
+        <div id="qaScoreHeader" class="mb-4 p-4 rounded-lg text-center"></div>
+        <div id="qaResults" class="space-y-4"></div>
+      </div>
+      <div class="p-4 border-t border-gray-200 flex justify-end gap-3">
+        <button class="close-modal px-4 py-2 text-gray-700 font-medium hover:bg-gray-100 rounded-lg transition-colors">Close</button>
+        <button id="qaRerunBtn" class="px-4 py-2 text-white font-medium rounded-lg transition-colors" style="background:#F6821F;" onmouseover="this.style.background='#E5750E'" onmouseout="this.style.background='#F6821F'">
+          <i class="fa-solid fa-arrows-rotate mr-2"></i>Re-run
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // RICH TEXT EDITING CONTROLLER
+    // ==========================================
+    const RTE = {
+      savedRange: null,
+      activeBlockId: null,
+      paintFormat: null,
+
+      getEditableEl() {
+        if (!this.activeBlockId) return null;
+        return document.querySelector(`.block-content[data-block-id="${this.activeBlockId}"]`);
+      },
+
+      saveSelection() {
+        const sel = window.getSelection();
+        if (sel.rangeCount > 0) {
+          const range = sel.getRangeAt(0);
+          const el = this.getEditableEl();
+          if (el && el.contains(range.commonAncestorContainer)) {
+            this.savedRange = range.cloneRange();
+          }
+        }
+      },
+
+      restoreSelection() {
+        if (!this.savedRange) return false;
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(this.savedRange);
+        return true;
+      },
+
+      exec(command, value) {
+        const el = this.getEditableEl();
+        if (!el) return;
+        el.focus();
+        this.restoreSelection();
+        document.execCommand(command, false, value || null);
+        this.saveSelection();
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      },
+
+      setFontFamily(font) {
+        this.exec('fontName', font);
+      },
+
+      setFontSize(size) {
+        // execCommand fontSize uses 1-7 scale; use inline style instead
+        const el = this.getEditableEl();
+        if (!el) return;
+        el.focus();
+        this.restoreSelection();
+        const sel = window.getSelection();
+        if (!sel.rangeCount) return;
+        const range = sel.getRangeAt(0);
+        if (range.collapsed) {
+          // Apply to whole block
+          el.style.fontSize = size + 'px';
+        } else {
+          const span = document.createElement('span');
+          span.style.fontSize = size + 'px';
+          range.surroundContents(span);
+        }
+        this.saveSelection();
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      },
+
+      setLineSpacing(value) {
+        const el = this.getEditableEl();
+        if (!el) return;
+        el.style.lineHeight = value;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      },
+
+      setTextColor(color) {
+        this.exec('foreColor', color);
+      },
+
+      setBackgroundColor(color) {
+        this.exec('hiliteColor', color);
+      },
+
+      setAlignment(align) {
+        const map = { left: 'justifyLeft', center: 'justifyCenter', right: 'justifyRight', justify: 'justifyFull' };
+        this.exec(map[align] || 'justifyLeft');
+      },
+
+      insertLink() {
+        const el = this.getEditableEl();
+        if (!el) return;
+        el.focus();
+        this.restoreSelection();
+        const url = prompt('Enter URL:', 'https://');
+        if (url) {
+          this.exec('createLink', url);
+        }
+      },
+
+      insertImage() {
+        const el = this.getEditableEl();
+        if (!el) return;
+        el.focus();
+        this.restoreSelection();
+        const url = prompt('Enter image URL:', 'https://');
+        if (url) {
+          this.exec('insertImage', url);
+        }
+      },
+
+      insertTable(rows, cols) {
+        const el = this.getEditableEl();
+        if (!el) return;
+        el.focus();
+        this.restoreSelection();
+        let html = '<table style="border-collapse:collapse;width:100%;margin:8px 0;" border="1" cellpadding="4" cellspacing="0">';
+        for (let r = 0; r < rows; r++) {
+          html += '<tr>';
+          for (let c = 0; c < cols; c++) {
+            html += '<td style="border:1px solid #d1d5db;padding:6px;min-width:30px;">&nbsp;</td>';
+          }
+          html += '</tr>';
+        }
+        html += '</table>';
+        this.exec('insertHTML', html);
+      },
+
+      insertHR() {
+        this.exec('insertHorizontalRule');
+      },
+
+      clearFormatting() {
+        this.exec('removeFormat');
+        // Also remove specific formatting
+        const el = this.getEditableEl();
+        if (el) {
+          el.style.fontSize = '';
+          el.style.lineHeight = '';
+        }
+      },
+
+      copyFormat() {
+        const sel = window.getSelection();
+        if (!sel.rangeCount) return;
+        const node = sel.focusNode;
+        if (!node) return;
+        const el = node.nodeType === 3 ? node.parentElement : node;
+        const cs = window.getComputedStyle(el);
+        this.paintFormat = {
+          fontFamily: cs.fontFamily,
+          fontSize: cs.fontSize,
+          fontWeight: cs.fontWeight,
+          fontStyle: cs.fontStyle,
+          textDecoration: cs.textDecorationLine || cs.textDecoration,
+          color: cs.color,
+          backgroundColor: cs.backgroundColor,
+        };
+        // Toggle active state on button
+        const btn = document.querySelector('[data-rte-action="paintFormat"]');
+        if (btn) btn.classList.add('rte-btn-active');
+      },
+
+      applyFormat() {
+        if (!this.paintFormat) return;
+        const el = this.getEditableEl();
+        if (!el) return;
+        el.focus();
+        this.restoreSelection();
+        const sel = window.getSelection();
+        if (!sel.rangeCount || sel.getRangeAt(0).collapsed) {
+          this.paintFormat = null;
+          const btn = document.querySelector('[data-rte-action="paintFormat"]');
+          if (btn) btn.classList.remove('rte-btn-active');
+          return;
+        }
+        const range = sel.getRangeAt(0);
+        const span = document.createElement('span');
+        span.style.fontFamily = this.paintFormat.fontFamily;
+        span.style.fontSize = this.paintFormat.fontSize;
+        span.style.fontWeight = this.paintFormat.fontWeight;
+        span.style.fontStyle = this.paintFormat.fontStyle;
+        span.style.textDecoration = this.paintFormat.textDecoration;
+        span.style.color = this.paintFormat.color;
+        if (this.paintFormat.backgroundColor && this.paintFormat.backgroundColor !== 'rgba(0, 0, 0, 0)') {
+          span.style.backgroundColor = this.paintFormat.backgroundColor;
+        }
+        range.surroundContents(span);
+        this.paintFormat = null;
+        this.saveSelection();
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        const btn = document.querySelector('[data-rte-action="paintFormat"]');
+        if (btn) btn.classList.remove('rte-btn-active');
+      }
+    };
+
+    function generateRichTextToolbar(block) {
+      const style = block.data.style || {};
+      return `
+        <div class="rte-toolbar" id="rteToolbar">
+          <!-- Row 1: Font, Size, Line Spacing -->
+          <div class="rte-toolbar-row">
+            <select class="rte-select" data-rte="fontFamily" title="Font Family" style="width:100px;">
+              <option value="Arial" ${(style.fontFamily || 'Arial') === 'Arial' ? 'selected' : ''}>Arial</option>
+              <option value="Arial Black" ${style.fontFamily === 'Arial Black' ? 'selected' : ''}>Arial Black</option>
+              <option value="Courier New" ${style.fontFamily === 'Courier New' ? 'selected' : ''}>Courier New</option>
+            </select>
+            <input type="number" class="rte-input" data-rte="fontSize" value="${style.fontSize || 14}" min="8" max="72" title="Font Size (px)">
+            <select class="rte-select" data-rte="lineSpacing" title="Line Spacing" style="width:60px;">
+              <option value="1.4" ${(style.lineHeight || '1.4') === '1.4' ? 'selected' : ''}>Single</option>
+              <option value="2.0" ${style.lineHeight === '2.0' ? 'selected' : ''}>Double</option>
+            </select>
+          </div>
+          <!-- Row 1b: Text Color, Background Color -->
+          <div class="rte-toolbar-row">
+            <span class="text-xs text-gray-500" style="margin-right:2px;">Text</span>
+            <input type="color" class="rte-color" data-rte="textColor" value="${style.color || '#000000'}" title="Text Color">
+            <input type="text" class="rte-input" data-rte="textColorHex" value="${style.color || '#000000'}" title="Text Color Hex" style="width:70px;font-size:11px;" maxlength="7">
+            <span class="text-xs text-gray-500" style="margin-left:6px;margin-right:2px;">BG</span>
+            <input type="color" class="rte-color" data-rte="bgColor" value="${style.backgroundColor || '#ffffff'}" title="Background Color">
+            <input type="text" class="rte-input" data-rte="bgColorHex" value="${style.backgroundColor || '#ffffff'}" title="BG Color Hex" style="width:70px;font-size:11px;" maxlength="7">
+          </div>
+          <!-- Row 2: Formatting -->
+          <div class="rte-toolbar-row">
+            <button class="rte-btn" data-rte-cmd="bold" title="Bold"><i class="fa-solid fa-bold"></i></button>
+            <button class="rte-btn" data-rte-cmd="italic" title="Italic"><i class="fa-solid fa-italic"></i></button>
+            <button class="rte-btn" data-rte-cmd="underline" title="Underline"><i class="fa-solid fa-underline"></i></button>
+            <button class="rte-btn" data-rte-cmd="strikeThrough" title="Strikethrough"><i class="fa-solid fa-strikethrough"></i></button>
+            <button class="rte-btn" data-rte-cmd="subscript" title="Subscript"><i class="fa-solid fa-subscript"></i></button>
+            <button class="rte-btn" data-rte-cmd="superscript" title="Superscript"><i class="fa-solid fa-superscript"></i></button>
+            <span class="rte-sep"></span>
+            <button class="rte-btn" data-rte-align="left" title="Align Left"><i class="fa-solid fa-align-left"></i></button>
+            <button class="rte-btn" data-rte-align="center" title="Align Center"><i class="fa-solid fa-align-center"></i></button>
+            <button class="rte-btn" data-rte-align="right" title="Align Right"><i class="fa-solid fa-align-right"></i></button>
+          </div>
+          <!-- Row 3: Lists, Indent, Insert -->
+          <div class="rte-toolbar-row">
+            <button class="rte-btn" data-rte-cmd="insertUnorderedList" title="Bulleted List"><i class="fa-solid fa-list-ul"></i></button>
+            <button class="rte-btn" data-rte-cmd="insertOrderedList" title="Numbered List"><i class="fa-solid fa-list-ol"></i></button>
+            <button class="rte-btn" data-rte-cmd="indent" title="Indent More"><i class="fa-solid fa-indent"></i></button>
+            <button class="rte-btn" data-rte-cmd="outdent" title="Indent Less"><i class="fa-solid fa-outdent"></i></button>
+            <span class="rte-sep"></span>
+            <button class="rte-btn" data-rte-action="link" title="Insert Link"><i class="fa-solid fa-link"></i></button>
+            <button class="rte-btn" data-rte-action="image" title="Insert Image"><i class="fa-solid fa-image"></i></button>
+            <div class="rte-table-wrap">
+              <button class="rte-btn" data-rte-action="table" title="Insert Table"><i class="fa-solid fa-table"></i></button>
+              <div class="rte-table-grid" id="rteTableGrid">
+                <div class="rte-table-grid-inner" id="rteTableGridInner"></div>
+                <div class="rte-table-label" id="rteTableLabel">0 × 0</div>
+              </div>
+            </div>
+            <button class="rte-btn" data-rte-action="hr" title="Horizontal Line"><i class="fa-solid fa-minus"></i></button>
+            <span class="rte-sep"></span>
+            <button class="rte-btn" data-rte-cmd="undo" title="Undo"><i class="fa-solid fa-rotate-left"></i></button>
+            <button class="rte-btn" data-rte-cmd="redo" title="Redo"><i class="fa-solid fa-rotate-right"></i></button>
+            <button class="rte-btn" data-rte-action="paintFormat" title="Paint Format"><i class="fa-solid fa-paint-roller"></i></button>
+            <button class="rte-btn" data-rte-action="clear" title="Clear Formatting"><i class="fa-solid fa-eraser"></i></button>
+          </div>
+        </div>
+      `;
+    }
+
+    function attachRichTextToolbarListeners(blockId) {
+      RTE.activeBlockId = blockId;
+
+      // Save selection when editable loses focus (mousedown on inspector)
+      const el = RTE.getEditableEl();
+      if (el) {
+        el.addEventListener('mouseup', () => {
+          RTE.saveSelection();
+          if (RTE.paintFormat) RTE.applyFormat();
+        });
+        el.addEventListener('keyup', () => RTE.saveSelection());
+      }
+
+      // Command buttons (bold, italic, etc.)
+      document.querySelectorAll('[data-rte-cmd]').forEach(btn => {
+        btn.addEventListener('mousedown', (e) => {
+          e.preventDefault(); // prevent focus loss
+          RTE.exec(btn.dataset.rteCmd);
+        });
+      });
+
+      // Alignment buttons
+      document.querySelectorAll('[data-rte-align]').forEach(btn => {
+        btn.addEventListener('mousedown', (e) => {
+          e.preventDefault();
+          RTE.setAlignment(btn.dataset.rteAlign);
+        });
+      });
+
+      // Font family
+      const fontSel = document.querySelector('[data-rte="fontFamily"]');
+      if (fontSel) {
+        fontSel.addEventListener('change', (e) => {
+          RTE.setFontFamily(e.target.value);
+        });
+      }
+
+      // Font size
+      const fontSizeInput = document.querySelector('[data-rte="fontSize"]');
+      if (fontSizeInput) {
+        fontSizeInput.addEventListener('change', (e) => {
+          RTE.setFontSize(parseInt(e.target.value) || 14);
+        });
+      }
+
+      // Line spacing
+      const lineSpSel = document.querySelector('[data-rte="lineSpacing"]');
+      if (lineSpSel) {
+        lineSpSel.addEventListener('change', (e) => {
+          RTE.setLineSpacing(e.target.value);
+        });
+      }
+
+      // Text color (picker + hex sync)
+      const textColorInput = document.querySelector('[data-rte="textColor"]');
+      const textColorHex = document.querySelector('[data-rte="textColorHex"]');
+      if (textColorInput) {
+        textColorInput.addEventListener('input', (e) => {
+          RTE.setTextColor(e.target.value);
+          if (textColorHex) textColorHex.value = e.target.value;
+        });
+      }
+      if (textColorHex) {
+        textColorHex.addEventListener('change', (e) => {
+          let val = e.target.value.trim();
+          if (val && !val.startsWith('#')) val = '#' + val;
+          if (/^#[0-9a-fA-F]{6}$/.test(val)) {
+            RTE.setTextColor(val);
+            if (textColorInput) textColorInput.value = val;
+            e.target.value = val;
+          }
+        });
+      }
+
+      // Background color (picker + hex sync)
+      const bgColorInput = document.querySelector('[data-rte="bgColor"]');
+      const bgColorHex = document.querySelector('[data-rte="bgColorHex"]');
+      if (bgColorInput) {
+        bgColorInput.addEventListener('input', (e) => {
+          RTE.setBackgroundColor(e.target.value);
+          if (bgColorHex) bgColorHex.value = e.target.value;
+        });
+      }
+      if (bgColorHex) {
+        bgColorHex.addEventListener('change', (e) => {
+          let val = e.target.value.trim();
+          if (val && !val.startsWith('#')) val = '#' + val;
+          if (/^#[0-9a-fA-F]{6}$/.test(val)) {
+            RTE.setBackgroundColor(val);
+            if (bgColorInput) bgColorInput.value = val;
+            e.target.value = val;
+          }
+        });
+      }
+
+      // Action buttons
+      document.querySelectorAll('[data-rte-action]').forEach(btn => {
+        btn.addEventListener('mousedown', (e) => {
+          e.preventDefault();
+          const action = btn.dataset.rteAction;
+          if (action === 'link') RTE.insertLink();
+          else if (action === 'image') RTE.insertImage();
+          else if (action === 'hr') RTE.insertHR();
+          else if (action === 'clear') RTE.clearFormatting();
+          else if (action === 'paintFormat') RTE.copyFormat();
+          else if (action === 'table') {
+            // Toggle table grid
+            const grid = document.getElementById('rteTableGrid');
+            if (grid) grid.classList.toggle('open');
+          }
+        });
+      });
+
+      // Build table grid (10x10)
+      const gridInner = document.getElementById('rteTableGridInner');
+      const gridLabel = document.getElementById('rteTableLabel');
+      if (gridInner) {
+        gridInner.innerHTML = '';
+        for (let r = 1; r <= 10; r++) {
+          for (let c = 1; c <= 10; c++) {
+            const cell = document.createElement('div');
+            cell.className = 'rte-table-cell';
+            cell.dataset.row = r;
+            cell.dataset.col = c;
+            cell.addEventListener('mouseenter', () => {
+              // Highlight cells
+              gridInner.querySelectorAll('.rte-table-cell').forEach(cc => {
+                const cr = parseInt(cc.dataset.row);
+                const ccc = parseInt(cc.dataset.col);
+                cc.classList.toggle('highlight', cr <= r && ccc <= c);
+              });
+              if (gridLabel) gridLabel.textContent = `${r} × ${c}`;
+            });
+            cell.addEventListener('click', () => {
+              RTE.insertTable(r, c);
+              const grid = document.getElementById('rteTableGrid');
+              if (grid) grid.classList.remove('open');
+            });
+            gridInner.appendChild(cell);
+          }
+        }
+      }
+    }
+
+    // FA icon class → hosted image URL mapping
+    function faIconToImageUrl(faIcon) {
+      const map = {
+        'fa-brands fa-facebook-f': 'https://info.cloudflare.com/rs/713-XSC-918/images/social-icon-fb-email-108px.png',
+        'fa-brands fa-x-twitter': 'https://info.cloudflare.com/rs/713-XSC-918/images/social-icon-twitter-email-108px.png',
+        'fa-brands fa-linkedin-in': 'https://info.cloudflare.com/rs/713-XSC-918/images/social-icon-linkedin-email-108px.png',
+        'fa-brands fa-instagram': 'https://info.cloudflare.com/rs/713-XSC-918/images/instagram-footericon.png',
+      };
+      return map[faIcon] || null;
+    }
+
+    // ==========================================
+    // BLOCK REGISTRY - Like Waypoint's packages
+    // ==========================================
+    const BlockRegistry = {
+      // Text Block
+      Text: {
+        type: 'Text',
+        icon: 'fa-paragraph',
+        label: 'Text',
+        category: 'Basic',
+        hasRichText: true,
+        defaultData: {
+          style: {
+            fontFamily: 'Arial',
+            fontSize: 14,
+            fontWeight: 'normal',
+            color: '#000000',
+            backgroundColor: '#ffffff',
+            textAlign: 'left',
+            lineHeight: '1.4',
+            padding: { top: 16, bottom: 16, left: 40, right: 40 }
+          },
+          props: {
+            text: 'Enter your text here. Click to edit this content.'
+          }
+        },
+        renderEditor: (block, updateBlock) => {
+          const style = block.data.style || {};
+          const props = block.data.props || {};
+          const padding = style.padding || { top: 16, bottom: 16, left: 40, right: 40 };
+          
+          return `
+            <div class="block-content" 
+                 contenteditable="true" 
+                 data-block-id="${block.id}"
+                 style="
+                   font-family: ${style.fontFamily || 'Arial'}, Helvetica, sans-serif;
+                   font-size: ${style.fontSize || 14}px;
+                   font-weight: ${style.fontWeight || 'normal'};
+                   color: ${style.color || '#000000'};
+                   background-color: ${style.backgroundColor || '#ffffff'};
+                   text-align: ${style.textAlign || 'left'};
+                   padding: ${padding.top}px ${padding.right}px ${padding.bottom}px ${padding.left}px;
+                   line-height: ${style.lineHeight || '1.4'};
+                   outline: none;
+                   min-height: 20px;
+                 ">
+              ${props.text || ''}
+            </div>
+          `;
+        },
+        renderEmail: (block) => {
+          const style = block.data.style || {};
+          const props = block.data.props || {};
+          const padding = style.padding || { top: 16, bottom: 16, left: 40, right: 40 };
+          
+          return `
+            <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse: collapse; mso-table-lspace: 0pt; mso-table-rspace: 0pt;">
+              <tr>
+                <td style="
+                  font-family: ${style.fontFamily || 'Arial'}, Helvetica, sans-serif;
+                  font-size: ${style.fontSize || 14}px;
+                  font-weight: ${style.fontWeight || 'normal'};
+                  color: ${style.color || '#000000'};
+                  background-color: ${style.backgroundColor || '#ffffff'};
+                  text-align: ${style.textAlign || 'left'};
+                  padding: ${padding.top}px ${padding.right}px ${padding.bottom}px ${padding.left}px;
+                  line-height: ${style.lineHeight || '1.4'};
+                  mso-line-height-rule: exactly;
+                  -webkit-text-size-adjust: 100%;
+                  -ms-text-size-adjust: 100%;
+                " class="mobile-padding">
+                  ${props.text || ''}
+                </td>
+              </tr>
+            </table>
+          `;
+        },
+        inspector: (block, updateBlock) => {
+          const style = block.data.style || {};
+          const props = block.data.props || {};
+          const padding = style.padding || { top: 16, bottom: 16, left: 40, right: 40 };
+          
+          return `
+            ${generateRichTextToolbar(block)}
+            <div class="form-group">
+              <label class="form-label">Background Color</label>
+              <div class="color-input-wrapper">
+                <input type="color" class="color-input" data-field="style.backgroundColor" value="${style.backgroundColor || '#ffffff'}">
+                <input type="text" class="form-input" data-field="style.backgroundColor" value="${style.backgroundColor || ''}">
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Padding (px)</label>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="flex items-center gap-1"><span class="text-xs text-gray-500 w-8">Top</span><input type="number" class="form-input flex-1" placeholder="Top" data-field="style.padding.top" value="${padding.top}"></div>
+                <div class="flex items-center gap-1"><span class="text-xs text-gray-500 w-8">Btm</span><input type="number" class="form-input flex-1" placeholder="Bottom" data-field="style.padding.bottom" value="${padding.bottom}"></div>
+                <div class="flex items-center gap-1"><span class="text-xs text-gray-500 w-8">Left</span><input type="number" class="form-input flex-1" placeholder="Left" data-field="style.padding.left" value="${padding.left}"></div>
+                <div class="flex items-center gap-1"><span class="text-xs text-gray-500 w-8">Right</span><input type="number" class="form-input flex-1" placeholder="Right" data-field="style.padding.right" value="${padding.right}"></div>
+              </div>
+            </div>
+          `;
+        }
+      },
+
+      // Heading Block
+      Heading: {
+        type: 'Heading',
+        icon: 'fa-heading',
+        label: 'Heading',
+        category: 'Basic',
+        hasRichText: true,
+        defaultData: {
+          style: {
+            fontFamily: 'Arial',
+            fontSize: 24,
+            fontWeight: 'bold',
+            color: '#000000',
+            backgroundColor: '#ffffff',
+            textAlign: 'left',
+            lineHeight: '1.3',
+            padding: { top: 16, bottom: 16, left: 24, right: 24 }
+          },
+          props: {
+            text: 'Heading Text',
+            level: 1
+          }
+        },
+        renderEditor: (block, updateBlock) => {
+          const style = block.data.style || {};
+          const props = block.data.props || {};
+          const padding = style.padding || { top: 16, bottom: 16, left: 24, right: 24 };
+          
+          return `
+            <div class="block-content" 
+                 contenteditable="true" 
+                 data-block-id="${block.id}"
+                 style="
+                   font-family: ${style.fontFamily || 'Arial'}, Helvetica, sans-serif;
+                   font-size: ${style.fontSize || 24}px;
+                   font-weight: ${style.fontWeight || 'bold'};
+                   color: ${style.color || '#000000'};
+                   background-color: ${style.backgroundColor || '#ffffff'};
+                   text-align: ${style.textAlign || 'left'};
+                   padding: ${padding.top}px ${padding.right}px ${padding.bottom}px ${padding.left}px;
+                   line-height: ${style.lineHeight || '1.3'};
+                   outline: none;
+                 ">
+              ${props.text || ''}
+            </div>
+          `;
+        },
+        renderEmail: (block) => {
+          const style = block.data.style || {};
+          const props = block.data.props || {};
+          const padding = style.padding || { top: 16, bottom: 16, left: 24, right: 24 };
+          const level = props.level || 1;
+          
+          return `
+            <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse: collapse; mso-table-lspace: 0pt; mso-table-rspace: 0pt;">
+              <tr>
+                <td style="
+                  padding: ${padding.top}px ${padding.right}px ${padding.bottom}px ${padding.left}px;
+                  background-color: ${style.backgroundColor || '#ffffff'};
+                " class="mobile-padding">
+                  <h${level} style="
+                    margin: 0;
+                    font-family: ${style.fontFamily || 'Arial'}, Helvetica, sans-serif;
+                    font-size: ${style.fontSize || 24}px;
+                    font-weight: ${style.fontWeight || 'bold'};
+                    color: ${style.color || '#000000'};
+                    text-align: ${style.textAlign || 'left'};
+                    line-height: ${style.lineHeight || '1.3'};
+                    mso-line-height-rule: exactly;
+                    -webkit-text-size-adjust: 100%;
+                    -ms-text-size-adjust: 100%;
+                  ">${props.text || ''}</h${level}>
+                </td>
+              </tr>
+            </table>
+          `;
+        },
+        inspector: (block, updateBlock) => {
+          const style = block.data.style || {};
+          const props = block.data.props || {};
+          const padding = style.padding || { top: 16, bottom: 16, left: 24, right: 24 };
+          
+          return `
+            ${generateRichTextToolbar(block)}
+            <div class="form-group">
+              <label class="form-label">Background Color</label>
+              <div class="color-input-wrapper">
+                <input type="color" class="color-input" data-field="style.backgroundColor" value="${style.backgroundColor || '#ffffff'}">
+                <input type="text" class="form-input" data-field="style.backgroundColor" value="${style.backgroundColor || ''}">
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Heading Level</label>
+              <select class="form-select" data-field="props.level">
+                <option value="1" ${props.level === 1 ? 'selected' : ''}>H1</option>
+                <option value="2" ${props.level === 2 ? 'selected' : ''}>H2</option>
+                <option value="3" ${props.level === 3 ? 'selected' : ''}>H3</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Padding (px)</label>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="flex items-center gap-1"><span class="text-xs text-gray-500 w-8">Top</span><input type="number" class="form-input flex-1" placeholder="Top" data-field="style.padding.top" value="${padding.top}"></div>
+                <div class="flex items-center gap-1"><span class="text-xs text-gray-500 w-8">Btm</span><input type="number" class="form-input flex-1" placeholder="Bottom" data-field="style.padding.bottom" value="${padding.bottom}"></div>
+                <div class="flex items-center gap-1"><span class="text-xs text-gray-500 w-8">Left</span><input type="number" class="form-input flex-1" placeholder="Left" data-field="style.padding.left" value="${padding.left}"></div>
+                <div class="flex items-center gap-1"><span class="text-xs text-gray-500 w-8">Right</span><input type="number" class="form-input flex-1" placeholder="Right" data-field="style.padding.right" value="${padding.right}"></div>
+              </div>
+            </div>
+          `;
+        }
+      },
+
+      // Image Block
+      Image: {
+        type: 'Image',
+        icon: 'fa-image',
+        label: 'Image',
+        category: 'Basic',
+        defaultData: {
+          style: {
+            padding: { top: 0, bottom: 0, left: 40, right: 40 },
+            textAlign: 'center',
+            backgroundColor: null
+          },
+          props: {
+            url: 'https://png.pngtree.com/png-vector/20210604/ourmid/pngtree-gray-network-placeholder-png-image_3416659.jpg',
+            alt: '',
+            linkHref: '',
+            width: 520,
+            height: null
+          }
+        },
+        renderEditor: (block, updateBlock) => {
+          const style = block.data.style || {};
+          const props = block.data.props || {};
+          const padding = style.padding || { top: 0, bottom: 0, left: 40, right: 40 };
+          
+          const align = style.textAlign || 'center';
+          const imgMargin = align === 'left' ? '0 auto 0 0' : align === 'right' ? '0 0 0 auto' : '0 auto';
+          const imageEl = `<img src="${props.url || 'https://png.pngtree.com/png-vector/20210604/ourmid/pngtree-gray-network-placeholder-png-image_3416659.jpg'}" 
+                               alt="${props.alt || ''}" 
+                               style="max-width: 100%; height: auto; display: block; margin: ${imgMargin};"
+                               ${props.width ? `width="${props.width}"` : ''}
+                               ${props.height ? `height="${props.height}"` : ''}>`;
+          
+          const content = props.linkHref ? `<a href="${props.linkHref}" target="_blank" style="text-decoration: none;">${imageEl}</a>` : imageEl;
+          
+          return `
+            <div data-block-id="${block.id}"
+                 style="
+                   padding: ${padding.top}px ${padding.right}px ${padding.bottom}px ${padding.left}px;
+                   text-align: ${style.textAlign || 'center'};
+                   background-color: ${style.backgroundColor || 'transparent'};
+                 ">
+              ${content}
+            </div>
+          `;
+        },
+        renderEmail: (block) => {
+          const style = block.data.style || {};
+          const props = block.data.props || {};
+          const padding = style.padding || { top: 0, bottom: 0, left: 40, right: 40 };
+          
+          const imgWidth = props.width || '100%';
+          const imgHeight = props.height || 'auto';
+          const align = style.textAlign || 'center';
+          const imgMargin = align === 'left' ? '0 auto 0 0' : align === 'right' ? '0 0 0 auto' : '0 auto';
+          const imageEl = `<img src="${props.url || ''}" 
+                               alt="${props.alt || ''}" 
+                               width="${imgWidth}"
+                               height="${imgHeight}"
+                               style="
+                                 max-width: 100%;
+                                 height: ${imgHeight === 'auto' ? 'auto' : imgHeight + 'px'};
+                                 ${props.width ? 'width: ' + props.width + 'px;' : ''}
+                                 display: block;
+                                 margin: ${imgMargin};
+                                 outline: none;
+                                 border: none;
+                                 text-decoration: none;
+                                 -ms-interpolation-mode: bicubic;
+                               "
+                               class="mobile-full-width">`;
+          
+          const content = props.linkHref 
+            ? `<a href="${props.linkHref}" target="_blank" style="text-decoration: none; display: block;">${imageEl}</a>` 
+            : imageEl;
+          
+          return `
+            <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse: collapse; mso-table-lspace: 0pt; mso-table-rspace: 0pt;">
+              <tr>
+                <td style="
+                  padding: ${padding.top}px ${padding.right}px ${padding.bottom}px ${padding.left}px;
+                  text-align: ${style.textAlign || 'center'};
+                  background-color: ${style.backgroundColor || 'transparent'};
+                " class="mobile-padding">
+                  ${content}
+                </td>
+              </tr>
+            </table>
+          `;
+        },
+        inspector: (block, updateBlock) => {
+          const style = block.data.style || {};
+          const props = block.data.props || {};
+          const padding = style.padding || { top: 0, bottom: 0, left: 40, right: 40 };
+          
+          return `
+            <div class="form-group">
+              <label class="form-label">Image URL</label>
+              <input type="text" class="form-input" data-field="props.url" value="${props.url || ''}">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Alt Text</label>
+              <input type="text" class="form-input" data-field="props.alt" value="${props.alt || ''}">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Link URL (optional)</label>
+              <input type="text" class="form-input" data-field="props.linkHref" value="${props.linkHref || ''}">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Width (px)</label>
+              <input type="number" class="form-input" data-field="props.width" value="${props.width || 520}">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Height (px)</label>
+              <input type="number" class="form-input" data-field="props.height" value="${props.height || ''}">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Image Align</label>
+              <select class="form-select" data-field="style.textAlign">
+                <option value="left" ${style.textAlign === 'left' ? 'selected' : ''}>Left</option>
+                <option value="center" ${(style.textAlign || 'center') === 'center' ? 'selected' : ''}>Center</option>
+                <option value="right" ${style.textAlign === 'right' ? 'selected' : ''}>Right</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Background Color</label>
+              <div class="color-input-wrapper">
+                <input type="color" class="color-input" data-field="style.backgroundColor" value="${style.backgroundColor || '#ffffff'}">
+                <input type="text" class="form-input" data-field="style.backgroundColor" value="${style.backgroundColor || ''}">
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Padding (px)</label>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="flex items-center gap-1"><span class="text-xs text-gray-500 w-8">Top</span><input type="number" class="form-input flex-1" placeholder="Top" data-field="style.padding.top" value="${padding.top}"></div>
+                <div class="flex items-center gap-1"><span class="text-xs text-gray-500 w-8">Btm</span><input type="number" class="form-input flex-1" placeholder="Bottom" data-field="style.padding.bottom" value="${padding.bottom}"></div>
+                <div class="flex items-center gap-1"><span class="text-xs text-gray-500 w-8">Left</span><input type="number" class="form-input flex-1" placeholder="Left" data-field="style.padding.left" value="${padding.left}"></div>
+                <div class="flex items-center gap-1"><span class="text-xs text-gray-500 w-8">Right</span><input type="number" class="form-input flex-1" placeholder="Right" data-field="style.padding.right" value="${padding.right}"></div>
+              </div>
+            </div>
+          `;
+        }
+      },
+
+      // Button Block
+      Button: {
+        type: 'Button',
+        icon: 'fa-square-check',
+        label: 'Button',
+        category: 'Basic',
+        defaultData: {
+          style: {
+            padding: { top: 16, bottom: 16, left: 24, right: 24 },
+            backgroundColor: null,
+            textAlign: 'center'
+          },
+          props: {
+            text: 'Click Here',
+            url: '#',
+            buttonColor: '#F6821F',
+            buttonTextColor: '#ffffff',
+            borderRadius: 6,
+            fontSize: 16
+          }
+        },
+        renderEditor: (block, updateBlock) => {
+          const style = block.data.style || {};
+          const props = block.data.props || {};
+          const padding = style.padding || { top: 16, bottom: 16, left: 24, right: 24 };
+          
+          return `
+            <div data-block-id="${block.id}"
+                 style="
+                   padding: ${padding.top}px ${padding.right}px ${padding.bottom}px ${padding.left}px;
+                   text-align: ${style.textAlign || 'center'};
+                   background-color: ${style.backgroundColor || 'transparent'};
+                 ">
+              <a href="${props.url || '#'}" 
+                 style="
+                   display: inline-block;
+                   background-color: ${props.buttonColor || '#F6821F'};
+                   color: ${props.buttonTextColor || '#ffffff'};
+                   padding: 12px 32px;
+                   border-radius: ${props.borderRadius || 6}px;
+                   text-decoration: none;
+                   font-size: ${props.fontSize || 16}px;
+                   font-weight: 500;
+                 ">${props.text || 'Click Here'}</a>
+            </div>
+          `;
+        },
+        renderEmail: (block) => {
+          const style = block.data.style || {};
+          const props = block.data.props || {};
+          const padding = style.padding || { top: 16, bottom: 16, left: 24, right: 24 };
+          
+          return `
+            <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse: collapse; mso-table-lspace: 0pt; mso-table-rspace: 0pt;">
+              <tr>
+                <td style="
+                  padding: ${padding.top}px ${padding.right}px ${padding.bottom}px ${padding.left}px;
+                  text-align: ${style.textAlign || 'center'};
+                  background-color: ${style.backgroundColor || 'transparent'};
+                " class="mobile-padding">
+                  <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="
+                    display: inline-block;
+                    border-radius: ${props.borderRadius || 6}px;
+                    background-color: ${props.buttonColor || '#F6821F'};
+                    mso-padding-alt: 12px 32px;
+                  ">
+                    <tr>
+                      <td style="
+                        padding: 12px 32px;
+                        border-radius: ${props.borderRadius || 6}px;
+                        background-color: ${props.buttonColor || '#F6821F'};
+                      " align="center">
+                        <a href="${props.url || '#'}" 
+                           style="
+                             display: inline-block;
+                             color: ${props.buttonTextColor || '#ffffff'} !important;
+                             text-decoration: none;
+                             font-size: ${props.fontSize || 16}px;
+                             font-weight: 500;
+                             font-family: Arial, Helvetica, sans-serif;
+                             -webkit-text-size-adjust: 100%;
+                             -ms-text-size-adjust: 100%;
+                             mso-line-height-rule: exactly;
+                             line-height: 1.5;
+                           "
+                           target="_blank">${props.text || 'Click Here'}</a>
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+            </table>
+          `;
+        },
+        inspector: (block, updateBlock) => {
+          const style = block.data.style || {};
+          const props = block.data.props || {};
+          const padding = style.padding || { top: 16, bottom: 16, left: 24, right: 24 };
+          
+          return `
+            <div class="form-group">
+              <label class="form-label">Button Text</label>
+              <input type="text" class="form-input" data-field="props.text" value="${props.text || ''}">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Button URL</label>
+              <input type="text" class="form-input" data-field="props.url" value="${props.url || ''}">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Button Color</label>
+              <div class="color-input-wrapper">
+                <input type="color" class="color-input" data-field="props.buttonColor" value="${props.buttonColor || '#F6821F'}">
+                <input type="text" class="form-input" data-field="props.buttonColor" value="${props.buttonColor || '#F6821F'}">
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Text Color</label>
+              <div class="color-input-wrapper">
+                <input type="color" class="color-input" data-field="props.buttonTextColor" value="${props.buttonTextColor || '#ffffff'}">
+                <input type="text" class="form-input" data-field="props.buttonTextColor" value="${props.buttonTextColor || '#ffffff'}">
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Border Radius (px)</label>
+              <input type="number" class="form-input" data-field="props.borderRadius" value="${props.borderRadius || 6}">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Font Size (px)</label>
+              <input type="number" class="form-input" data-field="props.fontSize" value="${props.fontSize || 16}">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Text Align</label>
+              <select class="form-select" data-field="style.textAlign">
+                <option value="left" ${style.textAlign === 'left' ? 'selected' : ''}>Left</option>
+                <option value="center" ${style.textAlign === 'center' ? 'selected' : ''}>Center</option>
+                <option value="right" ${style.textAlign === 'right' ? 'selected' : ''}>Right</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Background Color</label>
+              <div class="color-input-wrapper">
+                <input type="color" class="color-input" data-field="style.backgroundColor" value="${style.backgroundColor || '#ffffff'}">
+                <input type="text" class="form-input" data-field="style.backgroundColor" value="${style.backgroundColor || ''}">
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Padding (px)</label>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="flex items-center gap-1"><span class="text-xs text-gray-500 w-8">Top</span><input type="number" class="form-input flex-1" placeholder="Top" data-field="style.padding.top" value="${padding.top}"></div>
+                <div class="flex items-center gap-1"><span class="text-xs text-gray-500 w-8">Btm</span><input type="number" class="form-input flex-1" placeholder="Bottom" data-field="style.padding.bottom" value="${padding.bottom}"></div>
+                <div class="flex items-center gap-1"><span class="text-xs text-gray-500 w-8">Left</span><input type="number" class="form-input flex-1" placeholder="Left" data-field="style.padding.left" value="${padding.left}"></div>
+                <div class="flex items-center gap-1"><span class="text-xs text-gray-500 w-8">Right</span><input type="number" class="form-input flex-1" placeholder="Right" data-field="style.padding.right" value="${padding.right}"></div>
+              </div>
+            </div>
+          `;
+        }
+      },
+
+      // Divider Block
+      Divider: {
+        type: 'Divider',
+        icon: 'fa-minus',
+        label: 'Divider',
+        category: 'Basic',
+        defaultData: {
+          style: {
+            padding: { top: 12, bottom: 12, left: 40, right: 40 }
+          },
+          props: {
+            lineColor: '#e5e7eb',
+            lineHeight: 1,
+            lineWidth: 520
+          }
+        },
+        renderEditor: (block, updateBlock) => {
+          const style = block.data.style || {};
+          const props = block.data.props || {};
+          const padding = style.padding || { top: 12, bottom: 12, left: 40, right: 40 };
+          
+          return `
+            <div data-block-id="${block.id}"
+                 style="
+                   padding: ${padding.top}px ${padding.right}px ${padding.bottom}px ${padding.left}px;
+                   background-color: ${style.backgroundColor || 'transparent'};
+                 ">
+              <div style="
+                border-top: ${props.lineHeight || 1}px solid ${props.lineColor || '#e5e7eb'};
+                height: 0;
+                max-width: ${props.lineWidth || 520}px;
+                width: 100%;
+                margin: 0 auto;
+              "></div>
+            </div>
+          `;
+        },
+        renderEmail: (block) => {
+          const style = block.data.style || {};
+          const props = block.data.props || {};
+          const padding = style.padding || { top: 12, bottom: 12, left: 40, right: 40 };
+          
+          return `
+            <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse: collapse; mso-table-lspace: 0pt; mso-table-rspace: 0pt;">
+              <tr>
+                <td style="
+                  padding: ${padding.top}px ${padding.right}px ${padding.bottom}px ${padding.left}px;
+                  background-color: ${style.backgroundColor || 'transparent'};
+                " class="mobile-padding">
+                  <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="${props.lineWidth || 520}" align="center" style="border-collapse: collapse; mso-table-lspace: 0pt; mso-table-rspace: 0pt; max-width: 100%; margin: 0 auto;">
+                    <tr>
+                      <td style="
+                        border-top: ${props.lineHeight || 1}px solid ${props.lineColor || '#e5e7eb'};
+                        font-size: 0;
+                        line-height: 0;
+                        mso-line-height-rule: exactly;
+                      " height="${props.lineHeight || 1}">&nbsp;</td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+            </table>
+          `;
+        },
+        inspector: (block, updateBlock) => {
+          const style = block.data.style || {};
+          const props = block.data.props || {};
+          const padding = style.padding || { top: 12, bottom: 12, left: 40, right: 40 };
+          
+          return `
+            <div class="form-group">
+              <label class="form-label">Line Color</label>
+              <div class="color-input-wrapper">
+                <input type="color" class="color-input" data-field="props.lineColor" value="${props.lineColor || '#e5e7eb'}">
+                <input type="text" class="form-input" data-field="props.lineColor" value="${props.lineColor || '#e5e7eb'}">
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Line Height (px)</label>
+              <input type="number" class="form-input" data-field="props.lineHeight" value="${props.lineHeight || 1}">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Line Width (px, max 600)</label>
+              <input type="number" class="form-input" data-field="props.lineWidth" value="${props.lineWidth || 600}" max="600">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Background Color</label>
+              <div class="color-input-wrapper">
+                <input type="color" class="color-input" data-field="style.backgroundColor" value="${style.backgroundColor || '#ffffff'}">
+                <input type="text" class="form-input" data-field="style.backgroundColor" value="${style.backgroundColor || ''}">
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Padding (px)</label>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="flex items-center gap-1"><span class="text-xs text-gray-500 w-8">Top</span><input type="number" class="form-input flex-1" placeholder="Top" data-field="style.padding.top" value="${padding.top}"></div>
+                <div class="flex items-center gap-1"><span class="text-xs text-gray-500 w-8">Btm</span><input type="number" class="form-input flex-1" placeholder="Bottom" data-field="style.padding.bottom" value="${padding.bottom}"></div>
+                <div class="flex items-center gap-1"><span class="text-xs text-gray-500 w-8">Left</span><input type="number" class="form-input flex-1" placeholder="Left" data-field="style.padding.left" value="${padding.left}"></div>
+                <div class="flex items-center gap-1"><span class="text-xs text-gray-500 w-8">Right</span><input type="number" class="form-input flex-1" placeholder="Right" data-field="style.padding.right" value="${padding.right}"></div>
+              </div>
+            </div>
+          `;
+        }
+      },
+
+      // Spacer Block
+      Spacer: {
+        type: 'Spacer',
+        icon: 'fa-arrows-up-down',
+        label: 'Spacer',
+        category: 'Basic',
+        defaultData: {
+          style: {
+            padding: { top: 0, bottom: 0, left: 0, right: 0 },
+            backgroundColor: null
+          },
+          props: {
+            height: 25
+          }
+        },
+        renderEditor: (block, updateBlock) => {
+          const style = block.data.style || {};
+          const props = block.data.props || {};
+          const padding = style.padding || { top: 0, bottom: 0, left: 0, right: 0 };
+          
+          return `
+            <div data-block-id="${block.id}"
+                 style="
+                   height: ${props.height || 25}px;
+                   padding: ${padding.top}px ${padding.right}px ${padding.bottom}px ${padding.left}px;
+                   background-color: ${style.backgroundColor || 'transparent'};
+                 ">&nbsp;</div>
+          `;
+        },
+        renderEmail: (block) => {
+          const style = block.data.style || {};
+          const props = block.data.props || {};
+          const padding = style.padding || { top: 0, bottom: 0, left: 0, right: 0 };
+          
+          return `
+            <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse: collapse; mso-table-lspace: 0pt; mso-table-rspace: 0pt;">
+              <tr>
+                <td style="
+                  height: ${props.height || 25}px;
+                  padding: ${padding.top}px ${padding.right}px ${padding.bottom}px ${padding.left}px;
+                  background-color: ${style.backgroundColor || 'transparent'};
+                  font-size: 0;
+                  line-height: 0;
+                  mso-line-height-rule: exactly;
+                " height="${props.height || 25}">&nbsp;</td>
+              </tr>
+            </table>
+          `;
+        },
+        inspector: (block, updateBlock) => {
+          const style = block.data.style || {};
+          const props = block.data.props || {};
+          const padding = style.padding || { top: 0, bottom: 0, left: 0, right: 0 };
+          
+          return `
+            <div class="form-group">
+              <label class="form-label">Height (px)</label>
+              <input type="number" class="form-input" data-field="props.height" value="${props.height || 25}">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Background Color</label>
+              <div class="color-input-wrapper">
+                <input type="color" class="color-input" data-field="style.backgroundColor" value="${style.backgroundColor || '#ffffff'}">
+                <input type="text" class="form-input" data-field="style.backgroundColor" value="${style.backgroundColor || ''}">
+              </div>
+            </div>
+          `;
+        }
+      },
+
+      // Header Block
+      Header: {
+        type: 'Header',
+        icon: 'fa-id-badge',
+        label: 'Header',
+        category: 'Layout',
+        defaultData: {
+          style: {
+            padding: { top: 30, bottom: 20, left: 40, right: 40 },
+            backgroundColor: '#ffffff'
+          },
+          props: {
+            logoUrl: 'https://info.cloudflare.com/rs/713-XSC-918/images/CF_logo_horizontal_blktype_1955x285.png?version=0',
+            logoAlt: 'Cloudflare',
+            logoLinkUrl: 'https://www.cloudflare.com/',
+            logoWidth: 260,
+            logoHeight: 29
+          }
+        },
+        renderEditor: (block, updateBlock) => {
+          const style = block.data.style || {};
+          const props = block.data.props || {};
+          const padding = style.padding || { top: 30, bottom: 20, left: 40, right: 40 };
+
+          const logoImg = props.logoUrl
+            ? `<img src="${props.logoUrl}" alt="${props.logoAlt || ''}" width="${props.logoWidth || 260}" height="${props.logoHeight || 29}" style="max-width: 520px; height: auto; display: block;">`
+            : `<div style="width:260px;height:29px;background:#e5e7eb;border-radius:4px;display:flex;align-items:center;justify-content:center;color:#9ca3af;font-size:12px;">Logo</div>`;
+
+          const logoContent = props.logoLinkUrl
+            ? `<a href="${props.logoLinkUrl}" target="_blank" style="text-decoration:none;">${logoImg}</a>`
+            : logoImg;
+
+          return `
+            <div data-block-id="${block.id}" style="
+              padding: ${padding.top}px ${padding.right}px ${padding.bottom}px ${padding.left}px;
+              background-color: ${style.backgroundColor || '#ffffff'};
+            ">
+              ${logoContent}
+            </div>
+          `;
+        },
+        renderEmail: (block) => {
+          const style = block.data.style || {};
+          const props = block.data.props || {};
+          const padding = style.padding || { top: 30, bottom: 20, left: 40, right: 40 };
+
+          const logoImg = `<img src="${props.logoUrl || ''}" alt="${props.logoAlt || ''}" width="${props.logoWidth || 260}" height="${props.logoHeight || 29}" style="max-width: 520px; height: auto; display: block; outline: none; border: none; text-decoration: none; -ms-interpolation-mode: bicubic;">`;
+
+          const logoContent = props.logoLinkUrl
+            ? `<a href="${props.logoLinkUrl}" target="_blank" style="text-decoration:none;">${logoImg}</a>`
+            : logoImg;
+
+          return `
+            <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse: collapse; mso-table-lspace: 0pt; mso-table-rspace: 0pt;">
+              <tr>
+                <td style="
+                  padding: ${padding.top}px ${padding.right}px ${padding.bottom}px ${padding.left}px;
+                  background-color: ${style.backgroundColor || '#ffffff'};
+                " class="mobile-padding">
+                  ${logoContent}
+                </td>
+              </tr>
+            </table>
+          `;
+        },
+        inspector: (block, updateBlock) => {
+          const style = block.data.style || {};
+          const props = block.data.props || {};
+          const padding = style.padding || { top: 30, bottom: 20, left: 40, right: 40 };
+
+          return `
+            <div class="form-group">
+              <label class="form-label">Logo Image URL</label>
+              <input type="text" class="form-input" data-field="props.logoUrl" value="${props.logoUrl || ''}">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Logo Alt Text</label>
+              <input type="text" class="form-input" data-field="props.logoAlt" value="${props.logoAlt || ''}">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Logo Link URL</label>
+              <input type="text" class="form-input" data-field="props.logoLinkUrl" value="${props.logoLinkUrl || ''}">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Logo Width (px, max 520)</label>
+              <input type="number" class="form-input" data-field="props.logoWidth" value="${props.logoWidth || 260}" max="520">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Logo Height (px)</label>
+              <input type="number" class="form-input" data-field="props.logoHeight" value="${props.logoHeight || 29}">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Background Color</label>
+              <div class="color-input-wrapper">
+                <input type="color" class="color-input" data-field="style.backgroundColor" value="${style.backgroundColor || '#ffffff'}">
+                <input type="text" class="form-input" data-field="style.backgroundColor" value="${style.backgroundColor || '#ffffff'}">
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Padding (px)</label>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="flex items-center gap-1"><span class="text-xs text-gray-500 w-8">Top</span><input type="number" class="form-input flex-1" placeholder="Top" data-field="style.padding.top" value="${padding.top}"></div>
+                <div class="flex items-center gap-1"><span class="text-xs text-gray-500 w-8">Btm</span><input type="number" class="form-input flex-1" placeholder="Bottom" data-field="style.padding.bottom" value="${padding.bottom}"></div>
+                <div class="flex items-center gap-1"><span class="text-xs text-gray-500 w-8">Left</span><input type="number" class="form-input flex-1" placeholder="Left" data-field="style.padding.left" value="${padding.left}"></div>
+                <div class="flex items-center gap-1"><span class="text-xs text-gray-500 w-8">Right</span><input type="number" class="form-input flex-1" placeholder="Right" data-field="style.padding.right" value="${padding.right}"></div>
+              </div>
+            </div>
+          `;
+        }
+      },
+
+      // Social Icons Block
+      SocialIcons: {
+        type: 'SocialIcons',
+        icon: 'fa-share-nodes',
+        label: 'Social Icons',
+        category: 'Basic',
+        defaultData: {
+          style: {
+            padding: { top: 16, bottom: 16, left: 24, right: 24 },
+            backgroundColor: '#f6f6f6',
+            iconColor: '#9ca3af',
+            iconSize: 32,
+            iconFontSize: 14,
+            gap: 10
+          },
+          props: {
+            icons: [
+              { id: '1', faIcon: 'fa-brands fa-facebook-f', url: 'https://www.facebook.com/Cloudflare', label: 'Facebook' },
+              { id: '2', faIcon: 'fa-brands fa-x-twitter', url: 'https://twitter.com/Cloudflare', label: 'X' },
+              { id: '3', faIcon: 'fa-brands fa-linkedin-in', url: 'https://www.linkedin.com/company/cloudflare', label: 'LinkedIn' },
+              { id: '4', faIcon: 'fa-brands fa-instagram', url: 'https://www.instagram.com/cloudflare', label: 'Instagram' }
+            ]
+          }
+        },
+        renderEditor: (block, updateBlock) => {
+          const style = block.data.style || {};
+          const props = block.data.props || {};
+          const padding = style.padding || { top: 16, bottom: 16, left: 24, right: 24 };
+          const iconColor = style.iconColor || '#9ca3af';
+          const iconSize = style.iconSize || 32;
+          const iconFontSize = style.iconFontSize || 14;
+          const gap = style.gap || 10;
+          const icons = props.icons || [];
+
+          const iconsHtml = icons.map(icon => {
+            const imageUrl = faIconToImageUrl(icon.faIcon);
+            const iconContent = imageUrl
+              ? `<img src="${imageUrl}" alt="${icon.label || ''}" width="${iconSize}" height="${iconSize}" style="display:block;width:${iconSize}px;height:${iconSize}px;border-radius:50%;" />`
+              : `<span style="width:${iconSize}px;height:${iconSize}px;border-radius:50%;background:${iconColor};display:flex;align-items:center;justify-content:center;"><i class="${icon.faIcon || 'fa-solid fa-question'}" style="color:white;font-size:${iconFontSize}px;"></i></span>`;
+            return `
+            <a href="${icon.url || '#'}" target="_blank" style="display:flex;align-items:center;justify-content:center;text-decoration:none;">
+              ${iconContent}
+            </a>`;
+          }).join('');
+
+          return `
+            <div data-block-id="${block.id}" style="
+              padding: ${padding.top}px ${padding.right}px ${padding.bottom}px ${padding.left}px;
+              background-color: ${style.backgroundColor || '#f6f6f6'};
+            ">
+              <div style="display: flex; justify-content: center; align-items: center; gap: ${gap}px; flex-wrap: wrap;">
+                ${iconsHtml || '<span style="color:#9ca3af;font-size:13px;">No icons added</span>'}
+              </div>
+            </div>
+          `;
+        },
+        renderEmail: (block) => {
+          const style = block.data.style || {};
+          const props = block.data.props || {};
+          const padding = style.padding || { top: 16, bottom: 16, left: 24, right: 24 };
+          const iconColor = style.iconColor || '#9ca3af';
+          const iconSize = style.iconSize || 32;
+          const iconFontSize = style.iconFontSize || 14;
+          const icons = props.icons || [];
+
+          const iconCells = icons.map(icon => {
+            const imageUrl = faIconToImageUrl(icon.faIcon);
+            return `
+            <td width="40" align="center" style="padding-right: 2px; padding-left: 2px;">
+              <a href="${icon.url || '#'}" target="_blank" title="${icon.label || ''}" style="text-decoration: none;">
+                <img src="${imageUrl || ''}" width="${iconSize}" height="${iconSize}" alt="${icon.label || ''}" style="display: block; margin-right: auto; margin-left: auto; border-style: none;" />
+              </a>
+            </td>`;
+          }).join('');
+
+          return `
+            <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse: collapse; mso-table-lspace: 0pt; mso-table-rspace: 0pt;">
+              <tr>
+                <td align="center" style="
+                  padding: ${padding.top}px ${padding.right}px ${padding.bottom}px ${padding.left}px;
+                  background-color: ${style.backgroundColor || '#f6f6f6'};
+                " class="mobile-padding">
+                  <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="border-collapse: collapse; mso-table-lspace: 0pt; mso-table-rspace: 0pt;">
+                    <tr>
+                      ${iconCells}
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+            </table>
+          `;
+        },
+        inspector: (block, updateBlock) => {
+          const style = block.data.style || {};
+          const props = block.data.props || {};
+          const padding = style.padding || { top: 16, bottom: 16, left: 24, right: 24 };
+          const icons = props.icons || [];
+
+          const iconListHtml = icons.map((icon, i) => `
+            <div class="p-3 border border-gray-200 rounded-lg mb-2" data-social-index="${i}">
+              <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center gap-2">
+                  <i class="${icon.faIcon || 'fa-solid fa-question'}" style="color: ${style.iconColor || '#9ca3af'}; font-size: 16px;"></i>
+                  <span class="text-xs font-semibold text-gray-600">${icon.label || 'Icon ' + (i+1)}</span>
+                </div>
+                <button class="social-remove-btn text-gray-400 hover:text-red-500 text-xs" data-remove-index="${i}" title="Remove"><i class="fa-solid fa-trash-can"></i></button>
+              </div>
+              <div class="space-y-2">
+                <input type="text" class="form-input text-xs" placeholder="Icon Name (e.g. Google)" data-social-field="label" data-social-index="${i}" value="${icon.label || ''}">
+                <input type="hidden" data-social-field="faIcon" data-social-index="${i}" value="${icon.faIcon || ''}">
+                <input type="text" class="form-input text-xs" placeholder="URL" data-social-field="url" data-social-index="${i}" value="${icon.url || ''}">
+              </div>
+            </div>
+          `).join('');
+
+          return `
+            <h4 class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Icons</h4>
+            <div id="socialIconsList">
+              ${iconListHtml || '<p class="text-xs text-gray-400 mb-2">No icons added yet.</p>'}
+            </div>
+            <button id="socialAddBtn" class="w-full py-2 px-3 text-sm font-medium border border-dashed border-gray-300 rounded-lg text-gray-500 hover:border-orange-400 hover:text-orange-500 transition-colors mb-4">
+              <i class="fa-solid fa-plus mr-1"></i> Add Icon
+            </button>
+            <hr class="my-4 border-gray-200">
+            <h4 class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Style</h4>
+            <div class="form-group">
+              <label class="form-label">Icon Color</label>
+              <div class="color-input-wrapper">
+                <input type="color" class="color-input" data-field="style.iconColor" value="${style.iconColor || '#9ca3af'}">
+                <input type="text" class="form-input" data-field="style.iconColor" value="${style.iconColor || '#9ca3af'}">
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Icon Size (px)</label>
+              <input type="number" class="form-input" data-field="style.iconSize" value="${style.iconSize || 32}">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Icon Font Size (px)</label>
+              <input type="number" class="form-input" data-field="style.iconFontSize" value="${style.iconFontSize || 14}">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Gap Between Icons (px)</label>
+              <input type="number" class="form-input" data-field="style.gap" value="${style.gap || 10}">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Background Color</label>
+              <div class="color-input-wrapper">
+                <input type="color" class="color-input" data-field="style.backgroundColor" value="${style.backgroundColor || '#f6f6f6'}">
+                <input type="text" class="form-input" data-field="style.backgroundColor" value="${style.backgroundColor || '#f6f6f6'}">
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Padding (px)</label>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="flex items-center gap-1"><span class="text-xs text-gray-500 w-8">Top</span><input type="number" class="form-input flex-1" placeholder="Top" data-field="style.padding.top" value="${padding.top}"></div>
+                <div class="flex items-center gap-1"><span class="text-xs text-gray-500 w-8">Btm</span><input type="number" class="form-input flex-1" placeholder="Bottom" data-field="style.padding.bottom" value="${padding.bottom}"></div>
+                <div class="flex items-center gap-1"><span class="text-xs text-gray-500 w-8">Left</span><input type="number" class="form-input flex-1" placeholder="Left" data-field="style.padding.left" value="${padding.left}"></div>
+                <div class="flex items-center gap-1"><span class="text-xs text-gray-500 w-8">Right</span><input type="number" class="form-input flex-1" placeholder="Right" data-field="style.padding.right" value="${padding.right}"></div>
+              </div>
+            </div>
+          `;
+        }
+      },
+
+      // Footer Block
+      Footer: {
+        type: 'Footer',
+        icon: 'fa-shoe-prints',
+        label: 'Footer',
+        category: 'Layout',
+        hasRichText: true,
+        defaultData: {
+          style: {
+            fontFamily: 'Arial',
+            fontSize: 11,
+            fontWeight: 'normal',
+            color: '#6b7280',
+            backgroundColor: '#f6f6f6',
+            textAlign: 'left',
+            lineHeight: '1.6',
+            padding: { top: 0, bottom: 0, left: 40, right: 40 }
+          },
+          props: {
+            text: '<p style="margin: 0 0 4px 0;"><b>THIS IS A SERVICE-RELATED EMAIL</b></p><p style="margin: 0 0 4px 0;">You were sent this email because you are a Cloudflare customer or requested information about Cloudflare services.</p><p style="margin: 16px 0 0 0;">© 2026 Cloudflare. All Rights Reserved. www.cloudflare.com 101 Townsend St. San Francisco, CA. 94107</p>'
+          }
+        },
+        renderEditor: (block, updateBlock) => {
+          const style = block.data.style || {};
+          const props = block.data.props || {};
+          const padding = style.padding || { top: 0, bottom: 0, left: 40, right: 40 };
+
+          return `
+            <div class="block-content"
+                 contenteditable="true"
+                 data-block-id="${block.id}"
+                 style="
+                   font-family: ${style.fontFamily || 'Arial'}, Helvetica, sans-serif;
+                   font-size: ${style.fontSize || 11}px;
+                   font-weight: ${style.fontWeight || 'normal'};
+                   color: ${style.color || '#6b7280'};
+                   background-color: ${style.backgroundColor || '#ffffff'};
+                   text-align: ${style.textAlign || 'left'};
+                   padding: ${padding.top}px ${padding.right}px ${padding.bottom}px ${padding.left}px;
+                   line-height: ${style.lineHeight || '1.6'};
+                   outline: none;
+                   min-height: 20px;
+                 ">
+              ${props.text || ''}
+            </div>
+          `;
+        },
+        renderEmail: (block) => {
+          const style = block.data.style || {};
+          const props = block.data.props || {};
+          const padding = style.padding || { top: 0, bottom: 0, left: 40, right: 40 };
+
+          return `
+            <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse: collapse; mso-table-lspace: 0pt; mso-table-rspace: 0pt;">
+              <tr>
+                <td style="
+                  font-family: ${style.fontFamily || 'Arial'}, Helvetica, sans-serif;
+                  font-size: ${style.fontSize || 11}px;
+                  font-weight: ${style.fontWeight || 'normal'};
+                  color: ${style.color || '#6b7280'};
+                  background-color: ${style.backgroundColor || '#ffffff'};
+                  text-align: ${style.textAlign || 'left'};
+                  padding: ${padding.top}px ${padding.right}px ${padding.bottom}px ${padding.left}px;
+                  line-height: ${style.lineHeight || '1.6'};
+                  mso-line-height-rule: exactly;
+                  -webkit-text-size-adjust: 100%;
+                  -ms-text-size-adjust: 100%;
+                " class="mobile-padding">
+                  ${props.text || ''}
+                </td>
+              </tr>
+            </table>
+          `;
+        },
+        inspector: (block, updateBlock) => {
+          const style = block.data.style || {};
+          const padding = style.padding || { top: 0, bottom: 0, left: 40, right: 40 };
+
+          return `
+            ${generateRichTextToolbar(block)}
+            <div class="form-group">
+              <label class="form-label">Background Color</label>
+              <div class="color-input-wrapper">
+                <input type="color" class="color-input" data-field="style.backgroundColor" value="${style.backgroundColor || '#ffffff'}">
+                <input type="text" class="form-input" data-field="style.backgroundColor" value="${style.backgroundColor || '#ffffff'}">
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Padding (px)</label>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="flex items-center gap-1"><span class="text-xs text-gray-500 w-8">Top</span><input type="number" class="form-input flex-1" placeholder="Top" data-field="style.padding.top" value="${padding.top}"></div>
+                <div class="flex items-center gap-1"><span class="text-xs text-gray-500 w-8">Btm</span><input type="number" class="form-input flex-1" placeholder="Bottom" data-field="style.padding.bottom" value="${padding.bottom}"></div>
+                <div class="flex items-center gap-1"><span class="text-xs text-gray-500 w-8">Left</span><input type="number" class="form-input flex-1" placeholder="Left" data-field="style.padding.left" value="${padding.left}"></div>
+                <div class="flex items-center gap-1"><span class="text-xs text-gray-500 w-8">Right</span><input type="number" class="form-input flex-1" placeholder="Right" data-field="style.padding.right" value="${padding.right}"></div>
+              </div>
+            </div>
+          `;
+        }
+      }
+    };
+
+    // ==========================================
+    // DOCUMENT MODEL - Like Waypoint's TReaderDocument
+    // ==========================================
+    class EmailDocument {
+      constructor() {
+        this.root = {
+          type: 'EmailLayout',
+          data: {
+            backdropColor: '#F8F8F8',
+            canvasColor: '#FFFFFF',
+            textColor: '#242424',
+            fontFamily: 'MODERN_SANS',
+            childrenIds: []
+          }
+        };
+        this.blocks = {};
+        this.selectedBlockId = null;
+      }
+
+      static generateId() {
+        return 'block-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9);
+      }
+
+      createBlock(type, index = null) {
+        const registry = BlockRegistry[type];
+        if (!registry) return null;
+
+        const id = EmailDocument.generateId();
+        const block = {
+          id,
+          type: registry.type,
+          data: JSON.parse(JSON.stringify(registry.defaultData))
+        };
+
+        this.blocks[id] = block;
+        
+        if (index !== null) {
+          this.root.data.childrenIds.splice(index, 0, id);
+        } else {
+          this.root.data.childrenIds.push(id);
+        }
+
+        return block;
+      }
+
+      deleteBlock(id) {
+        delete this.blocks[id];
+        this.root.data.childrenIds = this.root.data.childrenIds.filter(childId => childId !== id);
+        if (this.selectedBlockId === id) {
+          this.selectedBlockId = null;
+        }
+      }
+
+      moveBlock(id, newIndex) {
+        const currentIndex = this.root.data.childrenIds.indexOf(id);
+        if (currentIndex === -1) return;
+
+        this.root.data.childrenIds.splice(currentIndex, 1);
+        this.root.data.childrenIds.splice(newIndex, 0, id);
+      }
+
+      duplicateBlock(id) {
+        const block = this.blocks[id];
+        if (!block) return null;
+
+        const newBlock = {
+          id: EmailDocument.generateId(),
+          type: block.type,
+          data: JSON.parse(JSON.stringify(block.data))
+        };
+
+        this.blocks[newBlock.id] = newBlock;
+        const index = this.root.data.childrenIds.indexOf(id);
+        this.root.data.childrenIds.splice(index + 1, 0, newBlock.id);
+
+        return newBlock;
+      }
+
+      updateBlockData(id, path, value) {
+        const block = this.blocks[id];
+        if (!block) return;
+
+        const keys = path.split('.');
+        let current = block.data;
+        
+        for (let i = 0; i < keys.length - 1; i++) {
+          if (!(keys[i] in current)) {
+            current[keys[i]] = {};
+          }
+          current = current[keys[i]];
+        }
+
+        current[keys[keys.length - 1]] = value;
+      }
+
+      toJSON() {
+        return {
+          root: this.root,
+          blocks: this.blocks
+        };
+      }
+
+      static fromJSON(json) {
+        const doc = new EmailDocument();
+        doc.root = json.root;
+        doc.blocks = json.blocks;
+        return doc;
+      }
+
+      static fromLegacyBlocks(legacyBlocks) {
+        const doc = new EmailDocument();
+        
+        legacyBlocks.forEach(legacyBlock => {
+          const newBlock = doc.createBlock(legacyBlock.type);
+          if (newBlock) {
+            // Map legacy data to new format
+            newBlock.data = convertLegacyBlockData(legacyBlock);
+          }
+        });
+
+        return doc;
+      }
+    }
+
+    // Convert legacy block data to new format
+    function convertLegacyBlockData(legacyBlock) {
+      const type = legacyBlock.type;
+      const content = legacyBlock.content || {};
+      const styles = legacyBlock.styles || {};
+
+      switch (type) {
+        case 'text':
+          return {
+            style: {
+              fontSize: parseInt(styles.fontSize) || 16,
+              fontWeight: styles.fontWeight || 'normal',
+              color: styles.color || '#242424',
+              textAlign: styles.textAlign || 'left',
+              padding: parsePadding(styles.padding)
+            },
+            props: {
+              text: content.text || ''
+            }
+          };
+        case 'heading':
+          return {
+            style: {
+              fontSize: parseInt(styles.fontSize) || 24,
+              fontWeight: styles.fontWeight || 'bold',
+              color: styles.color || '#242424',
+              textAlign: styles.textAlign || 'left',
+              padding: parsePadding(styles.padding)
+            },
+            props: {
+              text: content.text || '',
+              level: 1
+            }
+          };
+        case 'image':
+          return {
+            style: {
+              padding: parsePadding(styles.padding),
+              textAlign: styles.textAlign || 'center',
+              backgroundColor: styles.backgroundColor || null
+            },
+            props: {
+              url: content.src || '',
+              alt: content.alt || '',
+              linkHref: content.url || '',
+              width: null,
+              height: null
+            }
+          };
+        case 'button':
+          return {
+            style: {
+              padding: parsePadding(styles.padding),
+              textAlign: styles.textAlign || 'center'
+            },
+            props: {
+              text: content.text || 'Button',
+              url: content.url || '#',
+              buttonColor: styles.backgroundColor || '#F6821F',
+              buttonTextColor: styles.color || '#ffffff',
+              borderRadius: parseInt(styles.borderRadius) || 6,
+              fontSize: 16
+            }
+          };
+        default:
+          return BlockRegistry[type]?.defaultData || {};
+      }
+    }
+
+    function parsePadding(paddingStr) {
+      if (!paddingStr) return { top: 16, bottom: 16, left: 24, right: 24 };
+      
+      const parts = paddingStr.split(/\s+/).map(p => parseInt(p));
+      if (parts.length === 1) {
+        return { top: parts[0], bottom: parts[0], left: parts[0], right: parts[0] };
+      } else if (parts.length === 2) {
+        return { top: parts[0], bottom: parts[0], left: parts[1], right: parts[1] };
+      } else if (parts.length === 4) {
+        return { top: parts[0], right: parts[1], bottom: parts[2], left: parts[3] };
+      }
+      
+      return { top: 16, bottom: 16, left: 24, right: 24 };
+    }
+
+    // ==========================================
+    // RENDERERS - Editor vs Email
+    // ==========================================
+    class EditorRenderer {
+      constructor(document) {
+        this.document = document;
+      }
+
+      render() {
+        const layout = document.getElementById('emailLayout');
+        if (!layout) return;
+
+        // Apply layout styles
+        const rootData = this.document.root.data;
+        layout.style.setProperty('--canvas-color', rootData.canvasColor);
+        layout.style.setProperty('--max-width', '600px');
+
+        let html = '';
+
+        // Render each block
+        this.document.root.data.childrenIds.forEach((blockId, index) => {
+          const block = this.document.blocks[blockId];
+          if (!block) return;
+
+          const registry = BlockRegistry[block.type];
+          if (!registry) return;
+
+          // Add block before insert bar
+          html += this.renderAddBlockBar(index);
+
+          // Render block wrapper with controls
+          html += `
+            <div class="block-wrapper ${this.document.selectedBlockId === blockId ? 'selected' : ''}" 
+                 data-block-id="${blockId}" 
+                 draggable="true">
+              <div class="block-controls">
+                <button class="block-control-btn move" title="Drag to move">
+                  <i class="fa-solid fa-grip-vertical"></i>
+                </button>
+                <button class="block-control-btn duplicate" title="Duplicate">
+                  <i class="fa-regular fa-copy"></i>
+                </button>
+                <button class="block-control-btn delete" title="Delete">
+                  <i class="fa-regular fa-trash-can"></i>
+                </button>
+              </div>
+              ${registry.renderEditor(block, this.updateBlock.bind(this))}
+            </div>
+          `;
+        });
+
+        // Add final insert bar
+        html += this.renderAddBlockBar(this.document.root.data.childrenIds.length);
+
+        layout.innerHTML = html;
+
+        // Attach event listeners
+        this.attachEventListeners();
+      }
+
+      renderAddBlockBar(index) {
+        return `
+          <div class="add-block-bar" data-index="${index}">
+            <div class="add-block-line"></div>
+            <button class="add-block-btn" data-index="${index}">
+              <i class="fa-solid fa-plus"></i>
+            </button>
+            <div class="add-block-line"></div>
+          </div>
+        `;
+      }
+
+      attachEventListeners() {
+        // Block selection
+        document.querySelectorAll('.block-wrapper').forEach(wrapper => {
+          wrapper.addEventListener('click', (e) => {
+            if (e.target.closest('.block-controls')) return;
+            const blockId = wrapper.dataset.blockId;
+            this.selectBlock(blockId);
+          });
+        });
+
+        // Delete block
+        document.querySelectorAll('.block-control-btn.delete').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const wrapper = btn.closest('.block-wrapper');
+            const blockId = wrapper.dataset.blockId;
+            this.document.deleteBlock(blockId);
+            this.render();
+            this.renderInspector();
+            this.saveDocument();
+            renderContentList();
+          });
+        });
+
+        // Duplicate block
+        document.querySelectorAll('.block-control-btn.duplicate').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const wrapper = btn.closest('.block-wrapper');
+            const blockId = wrapper.dataset.blockId;
+            this.document.duplicateBlock(blockId);
+            this.render();
+            this.saveDocument();
+            renderContentList();
+          });
+        });
+
+        // Add block buttons
+        document.querySelectorAll('.add-block-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const index = parseInt(btn.dataset.index);
+            this.showBlockTypeMenu(index);
+          });
+        });
+
+        // Content editing
+        document.querySelectorAll('.block-content[contenteditable]').forEach(el => {
+          el.addEventListener('blur', () => {
+            const blockId = el.dataset.blockId;
+            this.document.updateBlockData(blockId, 'props.text', el.innerHTML);
+            this.saveDocument();
+          });
+
+          // Paste as plain text only — strip all formatting
+          el.addEventListener('paste', (e) => {
+            e.preventDefault();
+            const text = e.clipboardData.getData('text/plain');
+            document.execCommand('insertText', false, text);
+          });
+        });
+
+        // Drag and drop
+        this.attachDragAndDrop();
+      }
+
+      attachDragAndDrop() {
+        let draggedBlockId = null;
+
+        document.querySelectorAll('.block-wrapper').forEach(wrapper => {
+          wrapper.addEventListener('dragstart', (e) => {
+            draggedBlockId = wrapper.dataset.blockId;
+            wrapper.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+          });
+
+          wrapper.addEventListener('dragend', () => {
+            wrapper.classList.remove('dragging');
+            draggedBlockId = null;
+          });
+
+          wrapper.addEventListener('dragover', (e) => {
+            e.preventDefault();
+          });
+
+          wrapper.addEventListener('drop', (e) => {
+            e.preventDefault();
+            if (!draggedBlockId) return;
+
+            const targetId = wrapper.dataset.blockId;
+            if (draggedBlockId === targetId) return;
+
+            const targetIndex = this.document.root.data.childrenIds.indexOf(targetId);
+            this.document.moveBlock(draggedBlockId, targetIndex);
+            this.render();
+            this.saveDocument();
+            renderContentList();
+          });
+        });
+      }
+
+      selectBlock(blockId) {
+        this.document.selectedBlockId = blockId;
+        document.querySelectorAll('.block-wrapper').forEach(w => w.classList.remove('selected'));
+        const wrapper = document.querySelector(`.block-wrapper[data-block-id="${blockId}"]`);
+        if (wrapper) wrapper.classList.add('selected');
+        this.renderInspector();
+        renderContentList();
+      }
+
+      renderInspector() {
+        const container = document.getElementById('inspectorContent');
+        if (!container) return;
+
+        const blockId = this.document.selectedBlockId;
+        if (!blockId) {
+          container.innerHTML = `
+            <div class="empty-state">
+              <i class="fa-regular fa-hand-pointer text-3xl mb-2"></i>
+              <p class="text-sm">Select a block to edit properties</p>
+            </div>
+          `;
+          return;
+        }
+
+        const block = this.document.blocks[blockId];
+        if (!block) return;
+
+        const registry = BlockRegistry[block.type];
+        if (!registry) return;
+
+        container.innerHTML = `
+          <div class="mb-4">
+            <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">${registry.type}</span>
+          </div>
+          ${registry.inspector(block, this.updateBlock.bind(this))}
+        `;
+
+        // Attach inspector event listeners
+        container.querySelectorAll('[data-field]').forEach(input => {
+          const field = input.dataset.field;
+          
+          const updateValue = () => {
+            let value = input.value;
+            
+            // Type conversion
+            if (input.type === 'number') {
+              value = parseFloat(value) || 0;
+            } else if (input.type === 'checkbox') {
+              value = input.checked;
+            }
+
+            this.document.updateBlockData(blockId, field, value);
+            this.render();
+            this.saveDocument();
+          };
+
+          input.addEventListener('change', updateValue);
+          input.addEventListener('blur', updateValue);
+        });
+
+        // Divider: sync lineWidth <-> left/right padding (600px container)
+        if (block.type === 'Divider') {
+          const lineWidthInput = container.querySelector('[data-field="props.lineWidth"]');
+          const leftPadInput = container.querySelector('[data-field="style.padding.left"]');
+          const rightPadInput = container.querySelector('[data-field="style.padding.right"]');
+          if (lineWidthInput && leftPadInput && rightPadInput) {
+            const CONTAINER = 600;
+            lineWidthInput.addEventListener('input', () => {
+              const lw = Math.min(CONTAINER, Math.max(0, parseFloat(lineWidthInput.value) || 0));
+              const pad = Math.round((CONTAINER - lw) / 2);
+              leftPadInput.value = pad;
+              rightPadInput.value = pad;
+            });
+            const updateLineWidthFromPadding = () => {
+              const lp = parseFloat(leftPadInput.value) || 0;
+              const rp = parseFloat(rightPadInput.value) || 0;
+              lineWidthInput.value = Math.max(0, CONTAINER - lp - rp);
+            };
+            leftPadInput.addEventListener('input', updateLineWidthFromPadding);
+            rightPadInput.addEventListener('input', updateLineWidthFromPadding);
+          }
+        }
+
+        // Image block: width <-> left/right padding sync (600px container) + aspect-ratio lock
+        if (block.type === 'Image') {
+          const imgWidthInput = container.querySelector('[data-field="props.width"]');
+          const imgHeightInput = container.querySelector('[data-field="props.height"]');
+          const imgLeftPad = container.querySelector('[data-field="style.padding.left"]');
+          const imgRightPad = container.querySelector('[data-field="style.padding.right"]');
+          const IMG_CONTAINER = 600;
+          let aspectRatio = null;
+
+          // Width changed -> update padding (+ height if ratio known)
+          if (imgWidthInput && imgLeftPad && imgRightPad) {
+            imgWidthInput.addEventListener('input', () => {
+              const w = parseFloat(imgWidthInput.value) || 0;
+              const pad = Math.max(0, Math.round((IMG_CONTAINER - w) / 2));
+              imgLeftPad.value = pad;
+              imgRightPad.value = pad;
+              if (aspectRatio && imgHeightInput) {
+                imgHeightInput.value = Math.round(w * aspectRatio);
+              }
+            });
+          }
+
+          // Height changed -> update width + padding (if ratio known)
+          if (imgHeightInput) {
+            imgHeightInput.addEventListener('input', () => {
+              if (aspectRatio && imgWidthInput) {
+                const h = parseFloat(imgHeightInput.value) || 0;
+                const w = Math.round(h / aspectRatio);
+                imgWidthInput.value = w;
+                if (imgLeftPad && imgRightPad) {
+                  const pad = Math.max(0, Math.round((IMG_CONTAINER - w) / 2));
+                  imgLeftPad.value = pad;
+                  imgRightPad.value = pad;
+                }
+              }
+            });
+          }
+
+          // Left/right padding changed -> update width (+ height if ratio known)
+          if (imgLeftPad && imgRightPad && imgWidthInput) {
+            const updateWidthFromPadding = () => {
+              const lp = parseFloat(imgLeftPad.value) || 0;
+              const rp = parseFloat(imgRightPad.value) || 0;
+              const w = Math.max(0, IMG_CONTAINER - lp - rp);
+              imgWidthInput.value = w;
+              if (aspectRatio && imgHeightInput) {
+                imgHeightInput.value = Math.round(w * aspectRatio);
+              }
+            };
+            imgLeftPad.addEventListener('input', updateWidthFromPadding);
+            imgRightPad.addEventListener('input', updateWidthFromPadding);
+          }
+
+          // Load image to get aspect ratio and fill in height
+          if (imgWidthInput && imgHeightInput) {
+            const imgUrl = (block.data.props && block.data.props.url) || '';
+            if (imgUrl) {
+              const img = new Image();
+              img.onload = () => {
+                const natW = img.naturalWidth;
+                const natH = img.naturalHeight;
+                if (natW && natH) {
+                  aspectRatio = natH / natW;
+                  if (!imgHeightInput.value) {
+                    const curW = parseFloat(imgWidthInput.value) || natW;
+                    imgHeightInput.value = Math.round(curW * aspectRatio);
+                  }
+                }
+              };
+              img.src = imgUrl;
+            }
+          }
+        }
+
+        // Header logo aspect-ratio lock: update height when width changes
+        if (block.type === 'Header') {
+          const widthInput = container.querySelector('[data-field="props.logoWidth"]');
+          const heightInput = container.querySelector('[data-field="props.logoHeight"]');
+          if (widthInput && heightInput) {
+            const origW = parseFloat(widthInput.value) || 260;
+            const origH = parseFloat(heightInput.value) || 29;
+            const ratio = origH / origW;
+            widthInput.addEventListener('input', () => {
+              const newW = parseFloat(widthInput.value) || 0;
+              heightInput.value = Math.round(newW * ratio);
+            });
+          }
+        }
+
+        // Attach rich text toolbar if block supports it
+        if (registry.hasRichText) {
+          attachRichTextToolbarListeners(blockId);
+        }
+
+        // Attach Social Icons dynamic list handlers
+        if (block.type === 'SocialIcons') {
+          this.attachSocialIconsListeners(block, container);
+        }
+      }
+
+      attachSocialIconsListeners(block, container) {
+        const self = this;
+        const blockId = block.id;
+
+        // Add icon button
+        const addBtn = container.querySelector('#socialAddBtn');
+        if (addBtn) {
+          addBtn.addEventListener('click', () => {
+            const icons = (block.data.props.icons || []).slice();
+            icons.push({ id: Date.now().toString(), faIcon: 'fa-brands fa-globe', url: '', label: 'New Icon' });
+            self.document.updateBlockData(blockId, 'props.icons', icons);
+            self.render();
+            self.renderInspector();
+            self.saveDocument();
+          });
+        }
+
+        // Remove icon buttons
+        container.querySelectorAll('.social-remove-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = parseInt(btn.dataset.removeIndex);
+            const icons = (block.data.props.icons || []).slice();
+            icons.splice(idx, 1);
+            self.document.updateBlockData(blockId, 'props.icons', icons);
+            self.render();
+            self.renderInspector();
+            self.saveDocument();
+          });
+        });
+
+        // Label → FA icon auto-mapping
+        const labelToFaIcon = {
+          'facebook': 'fa-brands fa-facebook-f',
+          'x': 'fa-brands fa-x-twitter',
+          'twitter': 'fa-brands fa-x-twitter',
+          'linkedin': 'fa-brands fa-linkedin-in',
+          'instagram': 'fa-brands fa-instagram',
+          'google': 'fa-brands fa-google',
+          'youtube': 'fa-brands fa-youtube',
+          'tiktok': 'fa-brands fa-tiktok',
+          'pinterest': 'fa-brands fa-pinterest-p',
+          'snapchat': 'fa-brands fa-snapchat',
+          'reddit': 'fa-brands fa-reddit-alien',
+          'github': 'fa-brands fa-github',
+          'discord': 'fa-brands fa-discord',
+          'slack': 'fa-brands fa-slack',
+          'whatsapp': 'fa-brands fa-whatsapp',
+          'telegram': 'fa-brands fa-telegram',
+          'dribbble': 'fa-brands fa-dribbble',
+          'behance': 'fa-brands fa-behance',
+          'medium': 'fa-brands fa-medium',
+          'spotify': 'fa-brands fa-spotify',
+          'apple': 'fa-brands fa-apple',
+          'amazon': 'fa-brands fa-amazon',
+          'microsoft': 'fa-brands fa-microsoft',
+          'twitch': 'fa-brands fa-twitch',
+          'vimeo': 'fa-brands fa-vimeo-v',
+          'threads': 'fa-brands fa-threads',
+          'mastodon': 'fa-brands fa-mastodon',
+          'bluesky': 'fa-brands fa-bluesky',
+          'email': 'fa-solid fa-envelope',
+          'mail': 'fa-solid fa-envelope',
+          'website': 'fa-solid fa-globe',
+          'link': 'fa-solid fa-link',
+          'phone': 'fa-solid fa-phone',
+          'rss': 'fa-solid fa-rss',
+        };
+
+        // Edit icon fields
+        container.querySelectorAll('[data-social-field]').forEach(input => {
+          const handler = () => {
+            const idx = parseInt(input.dataset.socialIndex);
+            const field = input.dataset.socialField;
+            const icons = (block.data.props.icons || []).slice();
+            if (icons[idx]) {
+              icons[idx] = { ...icons[idx], [field]: input.value };
+              // Auto-fill FA icon when label matches a known name
+              if (field === 'label') {
+                const key = input.value.trim().toLowerCase();
+                if (labelToFaIcon[key]) {
+                  icons[idx].faIcon = labelToFaIcon[key];
+                }
+              }
+              self.document.updateBlockData(blockId, 'props.icons', icons);
+              self.render();
+              self.renderInspector();
+              self.saveDocument();
+            }
+          };
+          input.addEventListener('change', handler);
+          input.addEventListener('blur', handler);
+        });
+      }
+
+      updateBlock(blockId, path, value) {
+        this.document.updateBlockData(blockId, path, value);
+        this.render();
+        this.saveDocument();
+      }
+
+      showBlockTypeMenu(index) {
+        // Simple prompt for now - can be enhanced with a menu
+        const types = Object.keys(BlockRegistry);
+        const type = prompt(`Enter block type (${types.join(', ')}):`, 'Text');
+        if (type && BlockRegistry[type]) {
+          this.document.createBlock(type, index);
+          this.render();
+          this.saveDocument();
+          renderContentList();
+        }
+      }
+
+      saveDocument() {
+        localStorage.setItem('email-builder-document', JSON.stringify(this.document.toJSON()));
+      }
+
+      static load() {
+        const saved = localStorage.getItem('email-builder-document');
+        if (saved) {
+          const json = JSON.parse(saved);
+          return EmailDocument.fromJSON(json);
+        }
+        return new EmailDocument();
+      }
+    }
+
+    class EmailRenderer {
+      constructor(document) {
+        this.document = document;
+        this.maxWidth = 600;
+      }
+
+      render() {
+        const rootData = this.document.root.data;
+        
+        let blocksHtml = this.document.root.data.childrenIds.map(blockId => {
+          const block = this.document.blocks[blockId];
+          if (!block) return '';
+
+          const registry = BlockRegistry[block.type];
+          if (!registry) return '';
+
+          return registry.renderEmail(block);
+        }).join('');
+
+        return `<!DOCTYPE html>
+<html xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="x-apple-disable-message-reformatting">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <title>Email</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <!--[if mso]>
+  <noscript>
+    <xml>
+      <o:OfficeDocumentSettings>
+        <o:PixelsPerInch>96</o:PixelsPerInch>
+      </o:OfficeDocumentSettings>
+    </xml>
+  </noscript>
+  <![endif]-->
+  <style type="text/css">
+    /* Reset styles */
+    body, table, td, p, a, li, blockquote {
+      -webkit-text-size-adjust: 100%;
+      -ms-text-size-adjust: 100%;
+    }
+    table, td {
+      mso-table-lspace: 0pt;
+      mso-table-rspace: 0pt;
+      border-collapse: collapse;
+    }
+    img {
+      -ms-interpolation-mode: bicubic;
+      border: 0;
+      outline: none;
+      text-decoration: none;
+    }
+    body {
+      margin: 0 !important;
+      padding: 0 !important;
+      background-color: ${rootData.backdropColor};
+    }
+    a {
+      color: #ff6633 !important;
+    }
+    ul { list-style-type: disc; padding-left: 24px; margin: 8px 0; }
+    ol { list-style-type: decimal; padding-left: 24px; margin: 8px 0; }
+    li { display: list-item; margin: 4px 0; }
+    
+    /* Mobile styles */
+    @media screen and (max-width: 600px) {
+      .email-container {
+        width: 100% !important;
+        max-width: 100% !important;
+      }
+      .mobile-full-width {
+        width: 100% !important;
+        max-width: 100% !important;
+        height: auto !important;
+      }
+      .mobile-padding {
+        padding-left: 20px !important;
+        padding-right: 20px !important;
+      }
+      .mobile-text-center {
+        text-align: center !important;
+      }
+      .mobile-stack {
+        display: block !important;
+        width: 100% !important;
+      }
+    }
+    
+    /* Dark mode support */
+    @media (prefers-color-scheme: dark) {
+      .dark-mode-bg {
+        background-color: ${rootData.canvasColor} !important;
+      }
+    }
+  </style>
+</head>
+<body style="margin: 0; padding: 0; background-color: ${rootData.backdropColor};" class="dark-mode-bg">
+  <!-- Preview text (hidden) -->
+  <div style="display: none; max-height: 0px; overflow: hidden;">
+    &nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;
+  </div>
+  
+  <!--[if mso]>
+  <table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%" style="width:100%;">
+  <tr>
+  <td valign="top" width="100%" style="width:100%; padding: 20px 0; background-color: ${rootData.backdropColor};">
+  <![endif]-->
+  
+  <div style="max-width: ${this.maxWidth}px; margin: 0 auto;" class="email-container">
+    <!--[if mso]>
+    <table role="presentation" border="0" cellspacing="0" cellpadding="0" width="${this.maxWidth}" style="width:${this.maxWidth}px;" align="center">
+    <tr>
+    <td width="${this.maxWidth}" style="width:${this.maxWidth}px; background-color: ${rootData.canvasColor}; border-radius: 8px;">
+    <![endif]-->
+    
+    <!--[if !mso]><!-->
+    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: ${this.maxWidth}px; margin: 0 auto; background-color: ${rootData.canvasColor}; border-radius: 8px;" class="email-container dark-mode-bg">
+    <!--<![endif]-->
+      <tr>
+        <td style="padding: 0;">
+          ${blocksHtml}
+        </td>
+      </tr>
+    </table>
+    
+    <!--[if mso]>
+    </td>
+    </tr>
+    </table>
+    <![endif]-->
+  </div>
+  
+  <!--[if mso]>
+  </td>
+  </tr>
+  </table>
+  <![endif]-->
+</body>
+</html>`;
+      }
+    }
+
+    // ==========================================
+    // APP INITIALIZATION
+    // ==========================================
+    let currentDocument;
+    let editorRenderer;
+
+    function initApp() {
+      // Load or create document
+      currentDocument = EditorRenderer.load();
+      
+      // Create default content if empty
+      if (currentDocument.root.data.childrenIds.length === 0) {
+        createDefaultContent();
+      }
+
+      editorRenderer = new EditorRenderer(currentDocument);
+      
+      renderBlockTypesList();
+      renderContentList();
+      editorRenderer.render();
+      attachGlobalEventListeners();
+    }
+
+    function createDefaultContent() {
+      // 1) Header
+      const header = currentDocument.createBlock('Header');
+      if (header) header.data.style.backgroundColor = '#ffffff';
+
+      // 2) Spacer (white)
+      const spacer1 = currentDocument.createBlock('Spacer');
+      if (spacer1) spacer1.data.style.backgroundColor = '#ffffff';
+
+      // 3) Text (white)
+      const text = currentDocument.createBlock('Text');
+      if (text) text.data.style.backgroundColor = '#ffffff';
+
+      // 4) Spacer (white)
+      const spacer2 = currentDocument.createBlock('Spacer');
+      if (spacer2) spacer2.data.style.backgroundColor = '#ffffff';
+
+      // 5) Spacer (gray)
+      const spacer3 = currentDocument.createBlock('Spacer');
+      if (spacer3) spacer3.data.style.backgroundColor = '#f6f6f6';
+
+      // 6) Footer (gray)
+      const footer = currentDocument.createBlock('Footer');
+      if (footer) footer.data.style.backgroundColor = '#f6f6f6';
+
+      // 7) Social Icons (gray)
+      const social = currentDocument.createBlock('SocialIcons');
+      if (social) social.data.style.backgroundColor = '#f6f6f6';
+    }
+
+    function renderBlockTypesList() {
+      const container = document.getElementById('blockTypesList');
+      if (!container) return;
+
+      const categories = {};
+      
+      Object.entries(BlockRegistry).forEach(([type, registry]) => {
+        const category = registry.category || 'Other';
+        if (!categories[category]) categories[category] = [];
+        categories[category].push({ type, ...registry });
+      });
+
+      let html = '';
+      Object.entries(categories).forEach(([category, blocks]) => {
+        html += `<div class="mb-4">`;
+        html += `<div class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">${category}</div>`;
+        html += `<div class="space-y-2">`;
+        blocks.forEach(block => {
+          html += `
+            <div class="block-type-btn" data-type="${block.type}">
+              <i class="fa-solid ${block.icon} text-gray-500"></i>
+              <span class="text-sm font-medium text-gray-700">${block.label}</span>
+            </div>
+          `;
+        });
+        html += `</div></div>`;
+      });
+
+      container.innerHTML = html;
+
+      // Attach click handlers
+      container.querySelectorAll('.block-type-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const type = btn.dataset.type;
+          currentDocument.createBlock(type);
+          editorRenderer.render();
+          editorRenderer.saveDocument();
+          renderContentList();
+        });
+      });
+    }
+
+    function renderContentList() {
+      const container = document.getElementById('contentList');
+      if (!container) return;
+
+      const childrenIds = currentDocument.root.data.childrenIds;
+
+      if (childrenIds.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-8">
+            <i class="fa-regular fa-folder-open text-3xl text-gray-300 mb-3"></i>
+            <p class="text-sm text-gray-400">No blocks yet</p>
+            <p class="text-xs text-gray-300 mt-1">Switch to Blocks tab to add content</p>
+          </div>
+        `;
+        return;
+      }
+
+      let html = '';
+      childrenIds.forEach((blockId, index) => {
+        const block = currentDocument.blocks[blockId];
+        if (!block) return;
+
+        const registry = BlockRegistry[block.type];
+        if (!registry) return;
+
+        const isSelected = currentDocument.selectedBlockId === blockId;
+
+        // Get a preview snippet for the block
+        let preview = '';
+        if (block.data.props?.text) {
+          const tmp = document.createElement('div');
+          tmp.innerHTML = block.data.props.text;
+          preview = (tmp.textContent || '').substring(0, 40);
+          if ((tmp.textContent || '').length > 40) preview += '…';
+        } else if (block.data.props?.alt) {
+          preview = block.data.props.alt;
+        } else if (block.type === 'Button' && block.data.props?.buttonText) {
+          preview = block.data.props.buttonText;
+        }
+
+        html += `
+          <div class="content-list-item ${isSelected ? 'active' : ''}" data-block-id="${blockId}">
+            <div class="content-item-icon">
+              <i class="fa-solid ${registry.icon}"></i>
+            </div>
+            <div class="content-item-label">
+              ${registry.label}${preview ? `<span class="text-xs text-gray-400 ml-1.5">— ${preview}</span>` : ''}
+            </div>
+            <span class="content-item-index">#${index + 1}</span>
+          </div>
+        `;
+      });
+
+      container.innerHTML = html;
+
+      // Click to select block in editor
+      container.querySelectorAll('.content-list-item').forEach(item => {
+        item.addEventListener('click', () => {
+          const blockId = item.dataset.blockId;
+          editorRenderer.selectBlock(blockId);
+          renderContentList();
+
+          // Scroll block into view in editor
+          const blockEl = document.querySelector(`.block-wrapper[data-block-id="${blockId}"]`);
+          if (blockEl) {
+            blockEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        });
+      });
+    }
+
+    function attachGlobalEventListeners() {
+      // Sidebar tab switching
+      document.querySelectorAll('.sidebar-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          document.querySelectorAll('.sidebar-tab').forEach(t => t.classList.remove('active'));
+          tab.classList.add('active');
+          const tabName = tab.dataset.sidebarTab;
+          document.querySelectorAll('.sidebar-tab-content').forEach(panel => {
+            panel.classList.toggle('hidden', panel.dataset.sidebarPanel !== tabName);
+          });
+          if (tabName === 'content') renderContentList();
+        });
+      });
+
+      // Export button
+      document.getElementById('exportBtn')?.addEventListener('click', () => {
+        showExportModal();
+      });
+
+      // Import button
+      document.getElementById('importBtn')?.addEventListener('click', () => {
+        showImportModal();
+      });
+
+      // Preview button
+      document.getElementById('previewBtn')?.addEventListener('click', () => {
+        showPreview();
+      });
+
+      // Code/JSON button
+      document.getElementById('codeBtn')?.addEventListener('click', () => {
+        showExportModal();
+      });
+
+      // New template button
+      document.getElementById('newTemplateBtn')?.addEventListener('click', () => {
+        if (confirm('Create new email? Current work will be lost.')) {
+          currentDocument = new EmailDocument();
+          createDefaultContent();
+          editorRenderer = new EditorRenderer(currentDocument);
+          editorRenderer.render();
+          editorRenderer.saveDocument();
+          renderContentList();
+        }
+      });
+
+      // Close modals
+      document.querySelectorAll('.close-modal').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('open'));
+        });
+      });
+
+      // Copy output
+      document.getElementById('copyOutputBtn')?.addEventListener('click', () => {
+        const activeTab = document.querySelector('.tab.active');
+        const output = activeTab?.dataset.tab === 'json' 
+          ? document.getElementById('jsonOutput')?.textContent 
+          : document.getElementById('htmlOutput')?.textContent;
+        
+        if (output) {
+          navigator.clipboard.writeText(output);
+          alert('Copied to clipboard!');
+        }
+      });
+
+      // Tab switching
+      document.querySelectorAll('.tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+          tab.classList.add('active');
+          
+          const tabName = tab.dataset.tab;
+          document.getElementById('jsonOutput')?.classList.toggle('hidden', tabName !== 'json');
+          document.getElementById('htmlOutput')?.classList.toggle('hidden', tabName !== 'html');
+        });
+      });
+
+      // Parse HTML import
+      document.getElementById('parseHtmlBtn')?.addEventListener('click', () => {
+        const html = document.getElementById('importHtmlTextarea')?.value;
+        if (html) {
+          importHtml(html);
+          document.getElementById('importModal').classList.remove('open');
+        }
+      });
+
+      // Send Email button
+      document.getElementById('sendEmailBtn')?.addEventListener('click', () => {
+        showSendEmailModal();
+      });
+
+      // Send Email submit
+      document.getElementById('sendEmailSubmitBtn')?.addEventListener('click', () => {
+        sendEmail();
+      });
+
+      // QA Scorecard button
+      document.getElementById('qaBtn')?.addEventListener('click', () => {
+        runQAScorecard();
+      });
+
+      // QA Re-run button
+      document.getElementById('qaRerunBtn')?.addEventListener('click', () => {
+        runQAScorecard();
+      });
+
+      // Settings button
+      document.getElementById('settingsBtn')?.addEventListener('click', () => {
+        showSettingsModal();
+      });
+
+      // Save Settings button
+      document.getElementById('saveSettingsBtn')?.addEventListener('click', () => {
+        saveSettings();
+      });
+
+      // Settings color input sync
+      document.getElementById('settingsCanvasColor')?.addEventListener('input', (e) => {
+        document.getElementById('settingsCanvasColorText').value = e.target.value;
+      });
+      document.getElementById('settingsCanvasColorText')?.addEventListener('change', (e) => {
+        document.getElementById('settingsCanvasColor').value = e.target.value;
+      });
+      document.getElementById('settingsBackdropColor')?.addEventListener('input', (e) => {
+        document.getElementById('settingsBackdropColorText').value = e.target.value;
+      });
+      document.getElementById('settingsBackdropColorText')?.addEventListener('change', (e) => {
+        document.getElementById('settingsBackdropColor').value = e.target.value;
+      });
+    }
+
+    function showExportModal() {
+      const emailRenderer = new EmailRenderer(currentDocument);
+      const html = emailRenderer.render();
+      const json = JSON.stringify(currentDocument.toJSON(), null, 2);
+
+      document.getElementById('jsonOutput').textContent = json;
+      document.getElementById('htmlOutput').textContent = html;
+
+      // Reset to HTML tab
+      document.querySelectorAll('#exportModal .tab').forEach(t => {
+        t.classList.toggle('active', t.dataset.tab === 'html');
+      });
+      document.getElementById('htmlOutput').classList.remove('hidden');
+      document.getElementById('jsonOutput').classList.add('hidden');
+
+      document.getElementById('exportModal').classList.add('open');
+    }
+
+    function showImportModal() {
+      document.getElementById('importModal').classList.add('open');
+    }
+
+    function showPreview() {
+      const emailRenderer = new EmailRenderer(currentDocument);
+      const html = emailRenderer.render();
+      
+      // Override body background-color for preview
+      const styledHtml = html.replace(
+        /(<body[^>]*style="[^"]*)(background-color:\s*[^;"]+)/,
+        '$1background-color: #e6e6e6 !important'
+      );
+      
+      const previewWindow = window.open('', '_blank');
+      previewWindow.document.write(styledHtml);
+      previewWindow.document.close();
+    }
+
+    function importHtml(html) {
+      // Simple HTML to blocks parser
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(html, 'text/html');
+      
+      currentDocument = new EmailDocument();
+      
+      // Find main content
+      const body = doc.body;
+      const container = body.querySelector('table') || body;
+      
+      // Process elements
+      const elements = container.querySelectorAll('h1, h2, h3, p, img, a, hr, div');
+      
+      elements.forEach(el => {
+        const tag = el.tagName.toLowerCase();
+        
+        if (tag.match(/^h[1-3]$/)) {
+          const block = currentDocument.createBlock('Heading');
+          block.data.props.text = el.textContent;
+          block.data.props.level = parseInt(tag[1]);
+        } else if (tag === 'p') {
+          const block = currentDocument.createBlock('Text');
+          block.data.props.text = el.innerHTML;
+        } else if (tag === 'img') {
+          const block = currentDocument.createBlock('Image');
+          block.data.props.url = el.src;
+          block.data.props.alt = el.alt;
+        } else if (tag === 'a' && el.querySelector('button, .button')) {
+          const block = currentDocument.createBlock('Button');
+          block.data.props.text = el.textContent;
+          block.data.props.url = el.href;
+        } else if (tag === 'hr') {
+          currentDocument.createBlock('Divider');
+        }
+      });
+
+      if (currentDocument.root.data.childrenIds.length === 0) {
+        createDefaultContent();
+      }
+
+      editorRenderer = new EditorRenderer(currentDocument);
+      editorRenderer.render();
+      editorRenderer.saveDocument();
+      renderContentList();
+    }
+
+    // ==========================================
+    // SPARKPOST INTEGRATION
+    // ==========================================
+    function getSettings() {
+      try {
+        return JSON.parse(localStorage.getItem('email-editor-settings') || '{}');
+      } catch {
+        return {};
+      }
+    }
+
+    function showSendEmailModal() {
+      const settings = getSettings();
+      const fromEl = document.getElementById('sendFrom');
+      const subjectEl = document.getElementById('sendSubject');
+      const statusEl = document.getElementById('sendEmailStatus');
+
+      // Pre-fill from settings
+      if (fromEl && !fromEl.value && settings.defaultFrom) {
+        fromEl.value = settings.defaultFrom;
+      }
+      if (subjectEl && !subjectEl.value && settings.subjectPrefix) {
+        subjectEl.value = settings.subjectPrefix + ' ';
+      }
+
+      // Reset status
+      statusEl.classList.add('hidden');
+      statusEl.className = 'hidden mb-4 p-3 rounded-lg text-sm';
+
+      document.getElementById('sendEmailModal').classList.add('open');
+    }
+
+    async function sendEmail() {
+      const fromEl = document.getElementById('sendFrom');
+      const toEl = document.getElementById('sendTo');
+      const subjectEl = document.getElementById('sendSubject');
+      const statusEl = document.getElementById('sendEmailStatus');
+      const submitBtn = document.getElementById('sendEmailSubmitBtn');
+
+      // Validate
+      if (!fromEl.value.trim()) {
+        showSendStatus('error', 'Please enter a From address.');
+        return;
+      }
+      if (!toEl.value.trim()) {
+        showSendStatus('error', 'Please enter at least one recipient.');
+        return;
+      }
+      if (!subjectEl.value.trim()) {
+        showSendStatus('error', 'Please enter a subject line.');
+        return;
+      }
+
+      // Parse recipients
+      const recipients = toEl.value.split(',').map(e => e.trim()).filter(e => e);
+      if (recipients.length === 0) {
+        showSendStatus('error', 'No valid recipients found.');
+        return;
+      }
+
+      // Generate HTML from current design
+      const emailRenderer = new EmailRenderer(currentDocument);
+      const html = emailRenderer.render();
+
+      // Disable button
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i>Sending...';
+
+      try {
+        const response = await fetch('/api/send-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            from: fromEl.value.trim(),
+            recipients: recipients,
+            subject: subjectEl.value.trim(),
+            html: html,
+          }),
+        });
+
+        const data = await response.json();
+
+        if (response.ok && data.success) {
+          showSendStatus('success', `Email sent successfully! ${data.total_accepted || recipients.length} recipient(s) accepted.`);
+          // Clear fields after success
+          toEl.value = '';
+          subjectEl.value = '';
+        } else {
+          const errMsg = data.error || 'Unknown error';
+          const details = data.details ? (Array.isArray(data.details) ? data.details.map(d => d.message).join(', ') : JSON.stringify(data.details)) : '';
+          showSendStatus('error', `${errMsg}${details ? ': ' + details : ''}`);
+        }
+      } catch (err) {
+        showSendStatus('error', `Network error: ${err.message}. Make sure the app is deployed to Cloudflare Pages.`);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<i class="fa-solid fa-paper-plane mr-2"></i>Send Email';
+      }
+    }
+
+    function showSendStatus(type, message) {
+      const statusEl = document.getElementById('sendEmailStatus');
+      statusEl.classList.remove('hidden');
+      if (type === 'success') {
+        statusEl.className = 'mb-4 p-3 rounded-lg text-sm bg-green-50 border border-green-200 text-green-800';
+        statusEl.innerHTML = `<i class="fa-solid fa-check-circle mr-1"></i>${message}`;
+      } else {
+        statusEl.className = 'mb-4 p-3 rounded-lg text-sm bg-red-50 border border-red-200 text-red-800';
+        statusEl.innerHTML = `<i class="fa-solid fa-exclamation-circle mr-1"></i>${message}`;
+      }
+    }
+
+    // ==========================================
+    // SETTINGS
+    // ==========================================
+    async function showSettingsModal() {
+      const settings = getSettings();
+
+      // Populate fields from local settings
+      document.getElementById('settingsDefaultFrom').value = settings.defaultFrom || '';
+      document.getElementById('settingsSubjectPrefix').value = settings.subjectPrefix || '';
+
+      const canvasColor = currentDocument.root.data.canvasColor || '#FFFFFF';
+      const backdropColor = currentDocument.root.data.backdropColor || '#F8F8F8';
+      document.getElementById('settingsCanvasColor').value = canvasColor;
+      document.getElementById('settingsCanvasColorText').value = canvasColor;
+      document.getElementById('settingsBackdropColor').value = backdropColor;
+      document.getElementById('settingsBackdropColorText').value = backdropColor;
+
+      document.getElementById('settingsModal').classList.add('open');
+
+      // Check SparkPost status from server
+      const statusEl = document.getElementById('sparkpostStatus');
+      statusEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Checking configuration...';
+      statusEl.className = 'p-3 rounded-lg text-sm mb-4 bg-gray-50 border border-gray-200';
+
+      try {
+        const response = await fetch('/api/status');
+        const data = await response.json();
+
+        if (data.sparkpost?.configured) {
+          statusEl.className = 'p-3 rounded-lg text-sm mb-4 bg-green-50 border border-green-200 text-green-800';
+          statusEl.innerHTML = '<i class="fa-solid fa-check-circle mr-1"></i> SparkPost API key is configured and ready.';
+          if (data.fromAddress) {
+            statusEl.innerHTML += `<br><span class="text-xs">Default from: ${data.fromAddress}</span>`;
+          }
+        } else {
+          statusEl.className = 'p-3 rounded-lg text-sm mb-4 bg-amber-50 border border-amber-200 text-amber-800';
+          statusEl.innerHTML = '<i class="fa-solid fa-exclamation-triangle mr-1"></i> SparkPost API key is not configured. See instructions below.';
+        }
+      } catch (err) {
+        statusEl.className = 'p-3 rounded-lg text-sm mb-4 bg-red-50 border border-red-200 text-red-800';
+        statusEl.innerHTML = '<i class="fa-solid fa-exclamation-circle mr-1"></i> Could not check status. App may be running locally (deploy to Cloudflare Pages for SparkPost integration).';
+      }
+    }
+
+    function saveSettings() {
+      const settings = {
+        defaultFrom: document.getElementById('settingsDefaultFrom').value.trim(),
+        subjectPrefix: document.getElementById('settingsSubjectPrefix').value.trim(),
+      };
+
+      localStorage.setItem('email-editor-settings', JSON.stringify(settings));
+
+      // Update document layout colors
+      const canvasColor = document.getElementById('settingsCanvasColorText').value.trim();
+      const backdropColor = document.getElementById('settingsBackdropColorText').value.trim();
+      if (canvasColor) currentDocument.root.data.canvasColor = canvasColor;
+      if (backdropColor) currentDocument.root.data.backdropColor = backdropColor;
+
+      editorRenderer.render();
+      editorRenderer.saveDocument();
+
+      document.getElementById('settingsModal').classList.remove('open');
+    }
+
+    // ==========================================
+    // QA SCORECARD
+    // ==========================================
+    function runQAScorecard() {
+      const doc = currentDocument;
+      const blocks = doc.root.data.childrenIds.map(id => doc.blocks[id]).filter(Boolean);
+      const issues = { spelling: [], tone: [], links: [], utms: [] };
+
+      // Common misspellings dictionary
+      const misspellings = {
+        'teh': 'the', 'recieve': 'receive', 'seperate': 'separate', 'occured': 'occurred',
+        'definately': 'definitely', 'accomodate': 'accommodate', 'occurence': 'occurrence',
+        'neccessary': 'necessary', 'succesful': 'successful', 'acheive': 'achieve',
+        'begining': 'beginning', 'beleive': 'believe', 'calender': 'calendar',
+        'collegue': 'colleague', 'commited': 'committed', 'concensus': 'consensus',
+        'embarass': 'embarrass', 'enviroment': 'environment', 'foreward': 'forward',
+        'goverment': 'government', 'harrass': 'harass', 'immeditately': 'immediately',
+        'independant': 'independent', 'knowlege': 'knowledge', 'liason': 'liaison',
+        'millenium': 'millennium', 'noticable': 'noticeable', 'paralell': 'parallel',
+        'persue': 'pursue', 'posession': 'possession', 'priviledge': 'privilege',
+        'publically': 'publicly', 'recomend': 'recommend', 'refered': 'referred',
+        'relevent': 'relevant', 'remeber': 'remember', 'resistence': 'resistance',
+        'seize': 'seize', 'sieze': 'seize', 'supercede': 'supersede',
+        'thier': 'their', 'tommorow': 'tomorrow', 'untill': 'until',
+        'wierd': 'weird', 'writting': 'writing', 'youre': "you're",
+        'dont': "don't", 'cant': "can't", 'wont': "won't", 'didnt': "didn't",
+        'doesnt': "doesn't", 'isnt': "isn't", 'wasnt': "wasn't", 'werent': "weren't",
+        'havent': "haven't", 'hasnt': "hasn't", 'wouldnt': "wouldn't", 'couldnt': "couldn't",
+        'shouldnt': "shouldn't", 'arent': "aren't", 'its a': "it's a", 'alot': 'a lot',
+        'irregardless': 'regardless', 'supposably': 'supposedly', 'expresso': 'espresso',
+        'mispell': 'misspell', 'grammer': 'grammar', 'arguement': 'argument',
+        'copywrite': 'copyright', 'excercise': 'exercise', 'garantee': 'guarantee',
+        'hygeine': 'hygiene', 'maintenence': 'maintenance', 'manuever': 'maneuver',
+        'momento': 'memento', 'miniscule': 'minuscule', 'pasttime': 'pastime',
+        'perserve': 'preserve', 'questionaire': 'questionnaire', 'reciept': 'receipt',
+        'refrence': 'reference', 'rythm': 'rhythm', 'shedule': 'schedule',
+        'threshhold': 'threshold', 'tyrany': 'tyranny', 'vaccuum': 'vacuum',
+      };
+
+      // Grammar patterns
+      const grammarPatterns = [
+        { pattern: /\b(i)\b(?!['.])/g, msg: 'Lowercase "i" should be capitalized to "I"', fix: 'I' },
+        { pattern: /\s{2,}/g, msg: 'Multiple consecutive spaces detected', fix: null },
+        { pattern: /\.\s*\.\s*\./g, msg: 'Use a proper ellipsis character (…) instead of three dots', fix: null },
+        { pattern: /[.!?]\s+[a-z]/g, msg: 'Sentence after punctuation should start with a capital letter', fix: null },
+        { pattern: /\b(would of|could of|should of)\b/gi, msg: '"$1" should be "would have / could have / should have"', fix: null },
+        { pattern: /\b(your)\s+(welcome)\b/gi, msg: '"your welcome" should be "you\'re welcome"', fix: null },
+        { pattern: /\b(there)\s+(going|doing|coming)\b/gi, msg: '"there $2" should be "they\'re $2"', fix: null },
+        { pattern: /\b(then)\s+(I|we|you|they)\b/gi, msg: 'Did you mean "than" instead of "then"?', fix: null },
+      ];
+
+      // Tone keywords for professional email
+      const casualWords = [
+        { word: 'gonna', suggest: 'going to' },
+        { word: 'wanna', suggest: 'want to' },
+        { word: 'gotta', suggest: 'got to / have to' },
+        { word: 'kinda', suggest: 'kind of' },
+        { word: 'sorta', suggest: 'sort of' },
+        { word: 'dunno', suggest: "don't know" },
+        { word: 'yeah', suggest: 'yes' },
+        { word: 'nope', suggest: 'no' },
+        { word: 'btw', suggest: 'by the way' },
+        { word: 'asap', suggest: 'as soon as possible' },
+        { word: 'fyi', suggest: 'for your information' },
+        { word: 'lol', suggest: '(remove — too informal)' },
+        { word: 'omg', suggest: '(remove — too informal)' },
+      ];
+
+      // Extract text and links from each block
+      blocks.forEach((block, idx) => {
+        const blockLabel = `${block.type} block #${idx + 1}`;
+        let textContent = '';
+        let htmlContent = '';
+
+        // Get text content based on block type
+        if (block.data.props?.text) {
+          htmlContent = block.data.props.text;
+        } else if (block.data.props?.content) {
+          htmlContent = block.data.props.content;
+        } else if (block.type === 'Heading' && block.data.props?.text) {
+          htmlContent = block.data.props.text;
+        } else if (block.type === 'Footer' && block.data.props?.text) {
+          htmlContent = block.data.props.text;
+        }
+
+        // Strip HTML to get plain text
+        if (htmlContent) {
+          const tmp = document.createElement('div');
+          tmp.innerHTML = htmlContent;
+          textContent = tmp.textContent || tmp.innerText || '';
+        }
+
+        // --- Spelling check ---
+        if (textContent.trim()) {
+          const words = textContent.toLowerCase().split(/[\s.,;:!?()[\]{}""'']+/).filter(w => w.length > 1);
+          words.forEach(word => {
+            if (misspellings[word]) {
+              issues.spelling.push({
+                block: blockLabel,
+                issue: `"${word}" → should be "${misspellings[word]}"`,
+                severity: 'warning'
+              });
+            }
+          });
+
+          // Grammar checks
+          grammarPatterns.forEach(({ pattern, msg }) => {
+            const matches = textContent.match(pattern);
+            if (matches) {
+              matches.forEach(m => {
+                issues.spelling.push({
+                  block: blockLabel,
+                  issue: msg.replace('$1', m),
+                  severity: 'warning'
+                });
+              });
+            }
+          });
+        }
+
+        // --- Tone check ---
+        if (textContent.trim()) {
+          casualWords.forEach(({ word, suggest }) => {
+            const regex = new RegExp(`\\b${word}\\b`, 'gi');
+            if (regex.test(textContent)) {
+              issues.tone.push({
+                block: blockLabel,
+                issue: `"${word}" is informal — consider: "${suggest}"`,
+                severity: 'info'
+              });
+            }
+          });
+
+          // Check for ALL CAPS words (3+ chars, excluding acronyms)
+          const capsWords = textContent.match(/\b[A-Z]{4,}\b/g);
+          if (capsWords) {
+            const filtered = capsWords.filter(w => !['HTTP', 'HTTPS', 'HTML', 'JSON', 'API', 'URL', 'UTM', 'SMTP', 'MIME', 'UUID', 'CORS'].includes(w));
+            if (filtered.length > 0) {
+              issues.tone.push({
+                block: blockLabel,
+                issue: `ALL CAPS text detected: "${filtered.join('", "')}" — may feel like shouting`,
+                severity: 'info'
+              });
+            }
+          }
+
+          // Check for excessive exclamation marks
+          const exclamations = (textContent.match(/!/g) || []).length;
+          if (exclamations > 2) {
+            issues.tone.push({
+              block: blockLabel,
+              issue: `${exclamations} exclamation marks — consider reducing for a more professional tone`,
+              severity: 'info'
+            });
+          }
+        }
+
+        // --- Link checks (broken links + missing UTMs) ---
+        if (htmlContent) {
+          const tmp2 = document.createElement('div');
+          tmp2.innerHTML = htmlContent;
+          const anchors = tmp2.querySelectorAll('a[href]');
+          anchors.forEach(a => {
+            const href = a.getAttribute('href') || '';
+            const linkText = a.textContent.trim() || '(no text)';
+
+            // Check empty / placeholder links
+            if (!href || href === '#' || href === 'http://' || href === 'https://') {
+              issues.links.push({
+                block: blockLabel,
+                issue: `Broken/empty link: "${linkText}" → href="${href}"`,
+                severity: 'error'
+              });
+            } else if (href.startsWith('http')) {
+              // Check for missing UTM parameters
+              try {
+                const url = new URL(href);
+                const hasUtmSource = url.searchParams.has('utm_source');
+                const hasUtmMedium = url.searchParams.has('utm_medium');
+                const hasUtmCampaign = url.searchParams.has('utm_campaign');
+
+                if (!hasUtmSource || !hasUtmMedium || !hasUtmCampaign) {
+                  const missing = [];
+                  if (!hasUtmSource) missing.push('utm_source');
+                  if (!hasUtmMedium) missing.push('utm_medium');
+                  if (!hasUtmCampaign) missing.push('utm_campaign');
+                  issues.utms.push({
+                    block: blockLabel,
+                    issue: `"${linkText}" missing: ${missing.join(', ')}`,
+                    href: href,
+                    severity: 'warning'
+                  });
+                }
+              } catch (e) {
+                issues.links.push({
+                  block: blockLabel,
+                  issue: `Invalid URL: "${linkText}" → "${href}"`,
+                  severity: 'error'
+                });
+              }
+            }
+          });
+        }
+
+        // Check block-level link props (e.g. Image linkHref, Button url)
+        const blockLink = block.data.props?.linkHref || block.data.props?.url;
+        if (blockLink && block.type === 'Button') {
+          if (!blockLink || blockLink === '#' || blockLink === 'http://' || blockLink === 'https://') {
+            issues.links.push({
+              block: blockLabel,
+              issue: `Button has empty/placeholder link: "${blockLink}"`,
+              severity: 'error'
+            });
+          } else if (blockLink.startsWith('http')) {
+            try {
+              const url = new URL(blockLink);
+              const missing = [];
+              if (!url.searchParams.has('utm_source')) missing.push('utm_source');
+              if (!url.searchParams.has('utm_medium')) missing.push('utm_medium');
+              if (!url.searchParams.has('utm_campaign')) missing.push('utm_campaign');
+              if (missing.length > 0) {
+                issues.utms.push({
+                  block: blockLabel,
+                  issue: `Button link missing: ${missing.join(', ')}`,
+                  href: blockLink,
+                  severity: 'warning'
+                });
+              }
+            } catch (e) {
+              issues.links.push({
+                block: blockLabel,
+                issue: `Button has invalid URL: "${blockLink}"`,
+                severity: 'error'
+              });
+            }
+          }
+        }
+
+        // Image block link
+        if (block.type === 'Image' && block.data.props?.linkHref) {
+          const imgLink = block.data.props.linkHref;
+          if (imgLink.startsWith('http')) {
+            try {
+              const url = new URL(imgLink);
+              const missing = [];
+              if (!url.searchParams.has('utm_source')) missing.push('utm_source');
+              if (!url.searchParams.has('utm_medium')) missing.push('utm_medium');
+              if (!url.searchParams.has('utm_campaign')) missing.push('utm_campaign');
+              if (missing.length > 0) {
+                issues.utms.push({
+                  block: blockLabel,
+                  issue: `Image link missing: ${missing.join(', ')}`,
+                  href: imgLink,
+                  severity: 'warning'
+                });
+              }
+            } catch (e) {
+              issues.links.push({
+                block: blockLabel,
+                issue: `Image has invalid link URL: "${imgLink}"`,
+                severity: 'error'
+              });
+            }
+          }
+        }
+      });
+
+      // Calculate score
+      const totalIssues = issues.spelling.length + issues.tone.length + issues.links.length + issues.utms.length;
+      const errorCount = [...issues.spelling, ...issues.tone, ...issues.links, ...issues.utms].filter(i => i.severity === 'error').length;
+      const warningCount = [...issues.spelling, ...issues.tone, ...issues.links, ...issues.utms].filter(i => i.severity === 'warning').length;
+      const infoCount = totalIssues - errorCount - warningCount;
+
+      let score = 100;
+      score -= errorCount * 15;
+      score -= warningCount * 5;
+      score -= infoCount * 2;
+      score = Math.max(0, Math.min(100, score));
+
+      let scoreColor, scoreBg, scoreLabel;
+      if (score >= 90) { scoreColor = 'text-green-800'; scoreBg = 'bg-green-50 border border-green-200'; scoreLabel = 'Excellent'; }
+      else if (score >= 70) { scoreColor = 'text-yellow-800'; scoreBg = 'bg-yellow-50 border border-yellow-200'; scoreLabel = 'Good'; }
+      else if (score >= 50) { scoreColor = 'text-orange-800'; scoreBg = 'bg-orange-50 border border-orange-200'; scoreLabel = 'Needs Work'; }
+      else { scoreColor = 'text-red-800'; scoreBg = 'bg-red-50 border border-red-200'; scoreLabel = 'Poor'; }
+
+      // Render header
+      const headerEl = document.getElementById('qaScoreHeader');
+      headerEl.className = `mb-4 p-4 rounded-lg text-center ${scoreBg}`;
+      headerEl.innerHTML = `
+        <div class="text-4xl font-bold ${scoreColor} mb-1">${score}/100</div>
+        <div class="text-sm font-medium ${scoreColor}">${scoreLabel}</div>
+        <div class="text-xs text-gray-500 mt-2">${totalIssues} issue${totalIssues !== 1 ? 's' : ''} found &mdash; ${errorCount} error${errorCount !== 1 ? 's' : ''}, ${warningCount} warning${warningCount !== 1 ? 's' : ''}, ${infoCount} info</div>
+      `;
+
+      // Render results
+      const resultsEl = document.getElementById('qaResults');
+      const sections = [
+        { key: 'spelling', label: 'Spelling & Grammar', icon: 'fa-spell-check', items: issues.spelling },
+        { key: 'tone', label: 'Tone & Style', icon: 'fa-comment-dots', items: issues.tone },
+        { key: 'links', label: 'Broken Links', icon: 'fa-link-slash', items: issues.links },
+        { key: 'utms', label: 'Missing UTM Parameters', icon: 'fa-chart-simple', items: issues.utms },
+      ];
+
+      resultsEl.innerHTML = sections.map(sec => {
+        const count = sec.items.length;
+        const statusIcon = count === 0
+          ? '<i class="fa-solid fa-circle-check text-green-500 mr-2"></i>'
+          : sec.items.some(i => i.severity === 'error')
+            ? '<i class="fa-solid fa-circle-xmark text-red-500 mr-2"></i>'
+            : '<i class="fa-solid fa-triangle-exclamation text-yellow-500 mr-2"></i>';
+
+        const itemsHtml = count === 0
+          ? '<div class="px-4 py-3 text-sm text-green-700 bg-green-50 rounded-b-lg">No issues found</div>'
+          : sec.items.map(item => {
+              const sevColor = item.severity === 'error' ? 'bg-red-50 border-l-4 border-red-400' :
+                               item.severity === 'warning' ? 'bg-yellow-50 border-l-4 border-yellow-400' :
+                               'bg-blue-50 border-l-4 border-blue-400';
+              return `<div class="px-4 py-2 text-sm ${sevColor}">
+                <span class="font-medium text-gray-700">${item.block}:</span> ${item.issue}
+                ${item.href ? `<br><span class="text-xs text-gray-400 break-all">${item.href}</span>` : ''}
+              </div>`;
+            }).join('');
+
+        return `
+          <div class="border border-gray-200 rounded-lg overflow-hidden">
+            <div class="px-4 py-3 bg-gray-50 flex items-center justify-between">
+              <div class="flex items-center font-medium text-gray-800">
+                ${statusIcon}
+                <i class="fa-solid ${sec.icon} mr-2 text-gray-400"></i>${sec.label}
+              </div>
+              <span class="text-xs px-2 py-1 rounded-full ${count === 0 ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-600'}">${count}</span>
+            </div>
+            ${itemsHtml}
+          </div>
+        `;
+      }).join('');
+
+      // Show modal
+      document.getElementById('qaModal').classList.add('open');
+    }
+
+    // Start the app
+    document.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>

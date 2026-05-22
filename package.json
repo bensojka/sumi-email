@@ -1,0 +1,24 @@
+{
+  "name": "sumi-email",
+  "version": "1.0.0",
+  "description": "Cloudflare Email Builder - A Knak-like email builder running on Cloudflare Workers and Pages",
+  "main": "index.html",
+  "scripts": {
+    "dev": "wrangler pages dev public",
+    "deploy": "wrangler pages deploy public",
+    "secret:sparkpost": "wrangler pages secret put SPARKPOST_API_KEY --project-name=sumi-email",
+    "secret:from": "wrangler pages secret put DEFAULT_FROM_ADDRESS --project-name=sumi-email"
+  },
+  "keywords": [
+    "email",
+    "builder",
+    "cloudflare",
+    "pages",
+    "workers"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "wrangler": "^4.93.1"
+  }
+}
