@@ -1,6 +1,6 @@
 # Sumi Email Builder
 
-A Cloudflare Email Builder (similar to Knak) that runs on Cloudflare Workers and Pages.
+An Email Builder agent that runs on Cloudflare Workers and Pages.
 
 ## Features
 
